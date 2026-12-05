@@ -7,6 +7,8 @@ import {
   ExternalLink,
   Gift,
   ImagePlus,
+  Link2,
+  Loader2,
   MapPin,
   Plus,
   Repeat,
@@ -45,7 +47,7 @@ import {
   todayIsoDate,
 } from '../utils/date';
 import { generateId } from '../utils/id';
-import { fileToDataUrl } from '../utils/image';
+import { fileToDataUrl, validateAndLoadImageUrl } from '../utils/image';
 import {
   getImportanceLabel,
   getNextOccurrence,
@@ -131,6 +133,8 @@ export function DateDetailView({
 
   // Local interactive states
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [isAddingImageUrl, setIsAddingImageUrl] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [itemSearch, setItemSearch] = useState('');
@@ -222,6 +226,31 @@ export function DateDetailView({
     },
     [language, onNotify, t]
   );
+
+  const handleAddImageUrl = async () => {
+    const raw = imageUrlInput.trim();
+    if (!raw || isAddingImageUrl) return;
+    setIsAddingImageUrl(true);
+    try {
+      const validUrl = await validateAndLoadImageUrl(raw, language);
+      setImages((prev) => [
+        ...prev,
+        {
+          id: generateId('img'),
+          dataUrl: validUrl,
+          description: '',
+        },
+      ]);
+      setImageUrlInput('');
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : t('errors.imageUrlLoadFailed'),
+        'error'
+      );
+    } finally {
+      setIsAddingImageUrl(false);
+    }
+  };
 
   // Global Ctrl+V clipboard image paste listener
   useEffect(() => {
@@ -688,6 +717,40 @@ export function DateDetailView({
                   e.target.value = '';
                 }}
               />
+
+              {/* Add image by URL */}
+              <div className="mt-2.5 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={imageUrlInput}
+                  onChange={(e) => setImageUrlInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.code === 'Enter') {
+                      e.preventDefault();
+                      void handleAddImageUrl();
+                    }
+                  }}
+                  placeholder={t('common.imageUrlPlaceholder')}
+                  className="h-8 min-w-0 flex-1 rounded-[6px] border border-ks-border bg-ks-chrome px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddImageUrl()}
+                  disabled={!imageUrlInput.trim() || isAddingImageUrl}
+                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isAddingImageUrl ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-ks-accent-fg" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5 text-ks-accent-fg" />
+                  )}
+                  <span>
+                    {isAddingImageUrl
+                      ? t('common.addingImageUrl')
+                      : t('common.addByUrlButton')}
+                  </span>
+                </button>
+              </div>
 
               {images.length > 0 && (
                 <div className="mt-4 space-y-3">

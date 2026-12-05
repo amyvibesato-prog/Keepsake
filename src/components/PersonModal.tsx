@@ -1,11 +1,11 @@
-import { Plus, Trash2, Upload, X } from 'lucide-react';
+import { Check, Link2, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PersonInput } from '../hooks/useKeepsakeStore';
 import { useI18n } from '../i18n/useI18n';
 import { AVATAR_PALETTE, type Person, type QuickInfoItem } from '../types/models';
 import { generateId } from '../utils/id';
-import { fileToDataUrl } from '../utils/image';
+import { fileToDataUrl, validateAndLoadImageUrl } from '../utils/image';
 import { PersonAvatar } from './PersonAvatar';
 
 interface PersonModalProps {
@@ -30,6 +30,9 @@ export function PersonModal({
   const [avatarImage, setAvatarImage] = useState<string | undefined>(undefined);
   const [bioNote, setBioNote] = useState('');
   const [quickInfo, setQuickInfo] = useState<QuickInfoItem[]>([]);
+  const [showAvatarUrlInput, setShowAvatarUrlInput] = useState(false);
+  const [avatarUrlInput, setAvatarUrlInput] = useState('');
+  const [isAddingAvatarUrl, setIsAddingAvatarUrl] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -92,6 +95,22 @@ export function PersonModal({
       onError?.(err instanceof Error ? err.message : t('personModal.photoLoadError'));
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleAddAvatarUrl = async () => {
+    const raw = avatarUrlInput.trim();
+    if (!raw || isAddingAvatarUrl) return;
+    setIsAddingAvatarUrl(true);
+    try {
+      const validUrl = await validateAndLoadImageUrl(raw, language);
+      setAvatarImage(validUrl);
+      setAvatarUrlInput('');
+      setShowAvatarUrlInput(false);
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : t('errors.imageUrlLoadFailed'));
+    } finally {
+      setIsAddingAvatarUrl(false);
     }
   };
 
@@ -183,6 +202,19 @@ export function PersonModal({
                     <Upload className="h-3 w-3" />
                     <span>{t('personModal.photoButton')}</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAvatarUrlInput((prev) => !prev)}
+                    title={t('common.imageUrlTitle')}
+                    aria-label={t('common.imageUrlTitle')}
+                    className={`flex h-6 w-6 items-center justify-center rounded-[4px] border transition-colors duration-[170ms] ${
+                      showAvatarUrlInput
+                        ? 'border-ks-accent bg-ks-accent-soft text-ks-accent-fg'
+                        : 'border-ks-border bg-ks-surface-2 text-ks-muted hover:border-ks-border-strong hover:text-ks-text'
+                    }`}
+                  >
+                    <Link2 className="h-3 w-3" />
+                  </button>
                   {avatarImage && (
                     <button
                       type="button"
@@ -194,6 +226,35 @@ export function PersonModal({
                     </button>
                   )}
                 </div>
+                {showAvatarUrlInput && (
+                  <div className="flex w-44 items-center gap-1">
+                    <input
+                      type="text"
+                      value={avatarUrlInput}
+                      onChange={(e) => setAvatarUrlInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.code === 'Enter') {
+                          e.preventDefault();
+                          void handleAddAvatarUrl();
+                        }
+                      }}
+                      placeholder={t('common.imageUrlPlaceholder')}
+                      className="h-7 min-w-0 flex-1 rounded-[4px] border border-ks-border bg-ks-chrome px-2 text-[11px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleAddAvatarUrl()}
+                      disabled={!avatarUrlInput.trim() || isAddingAvatarUrl}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-ks-accent text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isAddingAvatarUrl ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Check className="h-3 w-3" />
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="min-w-0 flex-1 space-y-3">

@@ -22,6 +22,10 @@ export const uk: TranslationSchema = {
     storageErrorTitle: 'Помилка локального сховища',
     storageOpenError: 'Не вдалося відкрити локальне сховище.',
     chooseColorAria: 'Обрати колір {hex}',
+    imageUrlPlaceholder: 'https://... посилання на картинку',
+    addByUrlButton: 'За посиланням',
+    addingImageUrl: 'Завантаження...',
+    imageUrlTitle: 'Додати картинку за посиланням',
     moreCount: '+{count} ще',
     itemSingular: 'запис',
     itemFew: 'записи',
@@ -596,5 +600,7 @@ export const uk: TranslationSchema = {
     imageReadFailed: 'Не вдалося прочитати зображення.',
     fileReadFailed: 'Помилка читання файлу.',
     imageProcessFailed: 'Не вдалося обробити зображення.',
+    imageUrlInvalid: 'Введіть коректне посилання (http:// або https://).',
+    imageUrlLoadFailed: 'Не вдалося завантажити зображення за цим посиланням.',
   },
 };

@@ -22,6 +22,10 @@ export interface TranslationSchema {
     storageErrorTitle: string;
     storageOpenError: string;
     chooseColorAria: string;
+    imageUrlPlaceholder: string;
+    addByUrlButton: string;
+    addingImageUrl: string;
+    imageUrlTitle: string;
     moreCount: string;
     itemSingular: string;
     itemFew: string;
@@ -564,6 +568,8 @@ export interface TranslationSchema {
     imageReadFailed: string;
     fileReadFailed: string;
     imageProcessFailed: string;
+    imageUrlInvalid: string;
+    imageUrlLoadFailed: string;
   };
 }
 

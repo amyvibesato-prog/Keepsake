@@ -22,6 +22,10 @@ export const en: TranslationSchema = {
     storageErrorTitle: 'Local Storage Error',
     storageOpenError: 'Failed to open local storage.',
     chooseColorAria: 'Choose color {hex}',
+    imageUrlPlaceholder: 'https://... image URL',
+    addByUrlButton: 'From URL',
+    addingImageUrl: 'Loading...',
+    imageUrlTitle: 'Add image from URL',
     moreCount: '+{count} more',
     itemSingular: 'item',
     itemFew: 'items',
@@ -594,5 +598,7 @@ export const en: TranslationSchema = {
     imageReadFailed: 'Failed to read image.',
     fileReadFailed: 'Error reading file.',
     imageProcessFailed: 'Failed to process image.',
+    imageUrlInvalid: 'Enter a valid image URL (http:// or https://).',
+    imageUrlLoadFailed: 'Could not load an image from that URL.',
   },
 };

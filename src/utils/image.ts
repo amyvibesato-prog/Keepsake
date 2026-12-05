@@ -1,8 +1,56 @@
 import type { AppLanguage } from '../i18n/types';
 import { translate } from '../i18n/useI18n';
+import { normalizeExternalUrl } from './url';
 
 const MAX_DIMENSION = 1200;
 const JPEG_QUALITY = 0.86;
+const IMAGE_URL_TIMEOUT_MS = 10_000;
+
+/**
+ * Validates an external http(s) image URL and verifies that it loads in the browser.
+ * Returns the normalized URL on success so it can be stored without inflating local JSON.
+ */
+export function validateAndLoadImageUrl(
+  rawUrl: string,
+  lang: AppLanguage = 'uk'
+): Promise<string> {
+  const normalized = normalizeExternalUrl(rawUrl);
+  if (!normalized) {
+    return Promise.reject(new Error(translate(lang, 'errors.imageUrlInvalid')));
+  }
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    let settled = false;
+
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(translate(lang, 'errors.imageUrlLoadFailed')));
+    }, IMAGE_URL_TIMEOUT_MS);
+
+    img.onload = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      if (img.naturalWidth > 0) {
+        resolve(normalized);
+      } else {
+        reject(new Error(translate(lang, 'errors.imageUrlLoadFailed')));
+      }
+    };
+
+    img.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      reject(new Error(translate(lang, 'errors.imageUrlLoadFailed')));
+    };
+
+    img.src = normalized;
+  });
+}
 
 /**
  * Reads an image File and returns a Data URL.
