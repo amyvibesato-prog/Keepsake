@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-theme="dark"] {
+  --ks-bg: #09090B;
+  --ks-chrome: #0C0C0F;
+  --ks-surface: #121215;
+  --ks-surface-2: #18181C;
+  --ks-surface-3: #1C1C21;
+  --ks-border: #27272A;
+  --ks-border-strong: #3F3F46;
+  --ks-text: #FAFAFA;
+  --ks-text-2: #D4D4D8;
+  --ks-muted: #A1A1AA;
+  --ks-subtle: #71717A;
+  --ks-faint: #52525B;
+  --ks-accent: #84CC16;
+  --ks-accent-hover: #9BE028;
+  --ks-accent-text: #09090B;
+  --ks-accent-fg: #84CC16;
+  --ks-accent-soft: rgba(132, 204, 22, 0.13);
+  --ks-accent-border: rgba(132, 204, 22, 0.42);
+  --ks-overlay: rgba(0, 0, 0, 0.72);
+  --ks-badge-bg: rgba(9, 9, 11, 0.85);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --ks-bg: #FAFAFA;
+  --ks-chrome: #F4F4F5;
+  --ks-surface: #FFFFFF;
+  --ks-surface-2: #F4F4F5;
+  --ks-surface-3: #E4E4E7;
+  --ks-border: #E4E4E7;
+  --ks-border-strong: #D4D4D8;
+  --ks-text: #09090B;
+  --ks-text-2: #27272A;
+  --ks-muted: #52525B;
+  --ks-subtle: #71717A;
+  --ks-faint: #A1A1AA;
+  --ks-overlay: rgba(9, 9, 11, 0.42);
+  --ks-badge-bg: rgba(255, 255, 255, 0.92);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-ks-bg: var(--ks-bg);
+  --color-ks-chrome: var(--ks-chrome);
+  --color-ks-surface: var(--ks-surface);
+  --color-ks-surface-2: var(--ks-surface-2);
+  --color-ks-surface-3: var(--ks-surface-3);
+  --color-ks-border: var(--ks-border);
+  --color-ks-border-strong: var(--ks-border-strong);
+  --color-ks-text: var(--ks-text);
+  --color-ks-text-2: var(--ks-text-2);
+  --color-ks-muted: var(--ks-muted);
+  --color-ks-subtle: var(--ks-subtle);
+  --color-ks-faint: var(--ks-faint);
+  --color-ks-accent: var(--ks-accent);
+  --color-ks-accent-hover: var(--ks-accent-hover);
+  --color-ks-accent-text: var(--ks-accent-text);
+  --color-ks-accent-fg: var(--ks-accent-fg);
+  --color-ks-accent-soft: var(--ks-accent-soft);
+  --color-ks-accent-border: var(--ks-accent-border);
+  --color-ks-overlay: var(--ks-overlay);
+  --color-ks-badge-bg: var(--ks-badge-bg);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--ks-bg);
+    color: var(--ks-text);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* Crisp theme-aware desktop scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ks-border) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--ks-border);
+    border-radius: 4px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ks-border-strong);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native date picker icon contrast per theme */
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.75);
+  cursor: pointer;
+}
+
+[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  cursor: pointer;
+}
+
+/* Clean custom color swatch input */
+input[type="color"].ks-color-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="color"].ks-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"].ks-color-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 4px;
+}
+
+input[type="color"].ks-color-input::-moz-color-swatch {
+  border: none;
+  border-radius: 4px;
+}
