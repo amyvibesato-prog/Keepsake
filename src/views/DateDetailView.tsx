@@ -27,6 +27,7 @@ import {
   type FormEvent,
 } from 'react';
 import type { CalendarEventInput, TagInput } from '../hooks/useKeepsakeStore';
+import { translate, useI18n } from '../i18n/useI18n';
 import {
   ALL_REMINDER_DAY_OPTIONS,
   DEFAULT_REMINDER_DAYS,
@@ -39,16 +40,16 @@ import {
   type ToastMessage,
 } from '../types/models';
 import {
-  formatDaysRemainingUk,
-  formatFullDateUk,
+  formatDaysRemaining,
+  formatFullDate,
   todayIsoDate,
 } from '../utils/date';
 import { generateId } from '../utils/id';
 import { fileToDataUrl } from '../utils/image';
 import {
-  getImportanceLabelUk,
+  getImportanceLabel,
   getNextOccurrence,
-  getReminderChipLabelUk,
+  getReminderChipLabel,
 } from '../utils/reminders';
 import { getDisplayHost, normalizeExternalUrl } from '../utils/url';
 
@@ -92,10 +93,13 @@ export function DateDetailView({
   onOpenLightbox,
   onNotify,
 }: DateDetailViewProps) {
+  const { language, t } = useI18n();
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const existing = draft.event;
 
   const [title, setTitle] = useState(
-    existing?.title ?? (draft.isVirtualBirthday ? 'День народження' : '')
+    existing?.title ?? (draft.isVirtualBirthday ? t('workspace.birthday') : '')
   );
   const [date, setDate] = useState(
     existing?.date ??
@@ -145,7 +149,10 @@ export function DateDetailView({
   // Sync form when switching to a different event draft
   useEffect(() => {
     const ev = draft.event;
-    setTitle(ev?.title ?? (draft.isVirtualBirthday ? 'День народження' : ''));
+    setTitle(
+      ev?.title ??
+        (draft.isVirtualBirthday ? translate(languageRef.current, 'workspace.birthday') : '')
+    );
     setDate(
       ev?.date ??
         (draft.isVirtualBirthday && person.birthday
@@ -196,11 +203,11 @@ export function DateDetailView({
       const added: ItemImage[] = [];
       for (const file of imageFiles) {
         try {
-          const dataUrl = await fileToDataUrl(file);
+          const dataUrl = await fileToDataUrl(file, language);
           added.push({ id: generateId('cal_img'), dataUrl, description: '' });
         } catch (err) {
           onNotify(
-            err instanceof Error ? err.message : 'Не вдалося обробити зображення',
+            err instanceof Error ? err.message : t('errors.imageProcessFailed'),
             'error'
           );
         }
@@ -213,7 +220,7 @@ export function DateDetailView({
         }
       }
     },
-    [onNotify]
+    [language, onNotify, t]
   );
 
   // Global Ctrl+V clipboard image paste listener
@@ -238,15 +245,15 @@ export function DateDetailView({
         void appendImageFiles(
           pastedImages,
           pastedImages.length === 1
-            ? 'Зображення вставлено з буфера обміну'
-            : `Вставлено ${pastedImages.length} зображень з буфера обміну`
+            ? t('dateDetail.pastedSingle')
+            : t('dateDetail.pastedMultiple', { count: pastedImages.length })
         );
       }
     };
 
     window.addEventListener('paste', handlePaste);
     return () => window.removeEventListener('paste', handlePaste);
-  }, [isLightboxOpen, appendImageFiles]);
+  }, [isLightboxOpen, appendImageFiles, t]);
 
   const handleDropFiles = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -293,7 +300,7 @@ export function DateDetailView({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setTitleError('Введіть назву події');
+      setTitleError(t('dateDetail.titleRequiredError'));
       titleInputRef.current?.focus();
       return;
     }
@@ -325,7 +332,7 @@ export function DateDetailView({
     [locationUrl]
   );
 
-  const formattedDate = useMemo(() => formatFullDateUk(date), [date]);
+  const formattedDate = useMemo(() => formatFullDate(date, language), [date, language]);
 
   const nextOccurrenceInfo = useMemo(
     () => getNextOccurrence(date, repeatYearly),
@@ -368,7 +375,7 @@ export function DateDetailView({
             className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-ks-border bg-ks-surface px-3 text-[12px] font-medium text-ks-text-2 transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-ks-accent-fg" />
-            <span>Назад до календаря</span>
+            <span>{t('dateDetail.backToCalendar')}</span>
           </button>
 
           <div className="hidden min-w-0 items-center gap-2 text-[12px] text-ks-muted sm:flex">
@@ -396,7 +403,7 @@ export function DateDetailView({
               className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-ks-border bg-ks-surface px-3 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:bg-red-500/[0.08] hover:text-red-600 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Видалити</span>
+              <span>{t('common.delete')}</span>
             </button>
           )}
 
@@ -406,7 +413,7 @@ export function DateDetailView({
             className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>{existing ? 'Зберегти зміни' : 'Зберегти подію'}</span>
+            <span>{existing ? t('common.saveChanges') : t('dateDetail.saveEvent')}</span>
           </button>
         </div>
       </div>
@@ -420,10 +427,7 @@ export function DateDetailView({
             {isBirthdayLinked && (
               <div className="flex items-center gap-2.5 rounded-xl border border-ks-accent-border bg-ks-accent-soft px-4 py-2.5 text-[12px] text-ks-accent-fg">
                 <Cake className="h-4 w-4 shrink-0 text-ks-accent-fg" />
-                <span>
-                  Ця подія синхронізована з датою народження у профілі «{person.name}». Усі
-                  додані нотатки, фото та подарунки автоматично відображатимуться щороку.
-                </span>
+                <span>{t('dateDetail.birthdayBanner', { name: person.name })}</span>
               </div>
             )}
 
@@ -434,7 +438,7 @@ export function DateDetailView({
                   htmlFor="cal-event-title"
                   className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                 >
-                  Назва події або важливої дати
+                  {t('dateDetail.titleLabel')}
                 </label>
                 <input
                   ref={titleInputRef}
@@ -445,7 +449,7 @@ export function DateDetailView({
                     setTitle(e.target.value);
                     if (titleError) setTitleError(null);
                   }}
-                  placeholder="Наприклад: День народження, Річниця, Вечеря на Подолі..."
+                  placeholder={t('dateDetail.titlePlaceholder')}
                   className={`h-11 w-full rounded-[6px] border bg-ks-chrome px-3.5 text-[16px] font-semibold text-ks-text placeholder-ks-faint transition-colors duration-[170ms] focus:outline-none ${
                     titleError
                       ? 'border-red-500/70 focus:border-red-500'
@@ -463,7 +467,7 @@ export function DateDetailView({
                     htmlFor="cal-event-date"
                     className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                   >
-                    Дата
+                    {t('dateDetail.dateLabel')}
                   </label>
                   <input
                     id="cal-event-date"
@@ -478,7 +482,7 @@ export function DateDetailView({
                   <div className="flex h-9 w-full items-center justify-between rounded-[6px] border border-ks-border bg-ks-chrome px-3">
                     <span className="flex items-center gap-2 text-[13px] text-ks-text-2">
                       <Repeat className="h-3.5 w-3.5 text-ks-accent-fg" />
-                      <span>Повторювати щороку</span>
+                      <span>{t('dateDetail.repeatYearly')}</span>
                     </span>
                     <button
                       type="button"
@@ -507,16 +511,16 @@ export function DateDetailView({
               <div className="mt-4 border-t border-ks-border pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12px] font-medium text-ks-muted">
-                    Важливість дати
+                    {t('dateDetail.importanceLabel')}
                   </span>
                   <span className="text-[12px] font-medium text-amber-600 dark:text-amber-400">
-                    {importance} / 5 · {getImportanceLabelUk(importance)}
+                    {importance} / 5 · {getImportanceLabel(importance, language)}
                   </span>
                 </div>
                 <div
                   className="mt-2 flex items-center gap-1.5"
                   role="radiogroup"
-                  aria-label="Рейтинг важливості від 1 до 5 зірок"
+                  aria-label={t('dateDetail.importanceRadioAria')}
                 >
                   {[1, 2, 3, 4, 5].map((starValue) => {
                     const active = starValue <= importance;
@@ -526,7 +530,7 @@ export function DateDetailView({
                         type="button"
                         role="radio"
                         aria-checked={importance === starValue}
-                        aria-label={`${starValue} з 5 зірок`}
+                        aria-label={t('dateDetail.starAria', { value: starValue })}
                         onClick={() => setImportance(starValue)}
                         className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors duration-[170ms] ${
                           active
@@ -553,7 +557,7 @@ export function DateDetailView({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-ks-text">
                   <MapPin className="h-4 w-4 text-ks-accent-fg" />
-                  <span>Локація / Місце</span>
+                  <span>{t('dateDetail.locationHeading')}</span>
                 </div>
                 {safeLocationHref && (
                   <a
@@ -562,7 +566,9 @@ export function DateDetailView({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[12px] font-medium text-ks-accent-fg transition-colors duration-[170ms] hover:text-ks-accent-hover"
                   >
-                    <span>Відкрити ({getDisplayHost(safeLocationHref)})</span>
+                    <span>
+                      {t('dateDetail.openHost', { host: getDisplayHost(safeLocationHref) })}
+                    </span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
@@ -574,14 +580,14 @@ export function DateDetailView({
                     htmlFor="cal-location-name"
                     className="mb-1 block text-[11px] text-ks-muted"
                   >
-                    Назва місця (кав’ярня, парк, кінотеатр...)
+                    {t('dateDetail.locationNameLabel')}
                   </label>
                   <input
                     id="cal-location-name"
                     type="text"
                     value={locationName}
                     onChange={(e) => setLocationName(e.target.value)}
-                    placeholder="Наприклад: Кав’ярня на Рейтарській"
+                    placeholder={t('dateDetail.locationNamePlaceholder')}
                     className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 text-[13px] text-ks-text placeholder-ks-faint focus:border-ks-accent focus:outline-none"
                   />
                 </div>
@@ -591,14 +597,14 @@ export function DateDetailView({
                     htmlFor="cal-location-url"
                     className="mb-1 block text-[11px] text-ks-muted"
                   >
-                    Посилання на карту або сайт (необов’язково)
+                    {t('dateDetail.locationUrlLabel')}
                   </label>
                   <input
                     id="cal-location-url"
                     type="url"
                     value={locationUrl}
                     onChange={(e) => setLocationUrl(e.target.value)}
-                    placeholder="https://maps.google.com/..."
+                    placeholder={t('dateDetail.locationUrlPlaceholder')}
                     className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 text-[13px] text-ks-text placeholder-ks-faint focus:border-ks-accent focus:outline-none"
                   />
                 </div>
@@ -611,18 +617,17 @@ export function DateDetailView({
                 htmlFor="cal-event-description"
                 className="block text-[13px] font-semibold text-ks-text"
               >
-                Опис та спогади
+                {t('dateDetail.descriptionLabel')}
               </label>
               <p className="mt-0.5 text-[12px] text-ks-subtle">
-                Плани на цей день, ідеї сюрпризів, важливі дрібниці або теплі спогади після
-                зустрічі.
+                {t('dateDetail.descriptionHint')}
               </p>
               <textarea
                 id="cal-event-description"
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Занотуйте деталі події..."
+                placeholder={t('dateDetail.descriptionPlaceholder')}
                 className="mt-3 w-full resize-y rounded-[6px] border border-ks-border bg-ks-chrome px-3 py-2.5 text-[13px] leading-relaxed text-ks-text placeholder-ks-faint focus:border-ks-accent focus:outline-none"
               />
             </section>
@@ -632,11 +637,11 @@ export function DateDetailView({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-ks-text">
                   <ImagePlus className="h-4 w-4 text-ks-accent-fg" />
-                  <span>Зображення ({images.length})</span>
+                  <span>{t('dateDetail.imagesHeading', { count: images.length })}</span>
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-ks-muted">
                   <ClipboardPaste className="h-3.5 w-3.5 text-ks-accent-fg" />
-                  <span>Підтримується вставка Ctrl+V</span>
+                  <span>{t('dateDetail.pasteHint')}</span>
                 </span>
               </div>
 
@@ -664,10 +669,10 @@ export function DateDetailView({
               >
                 <ImagePlus className="h-5 w-5 text-ks-accent-fg" />
                 <span className="mt-1.5 text-[12px] font-medium text-ks-text-2">
-                  Натисніть, перетягніть файли або вставте скриншот через Ctrl+V
+                  {t('dateDetail.dropzonePrimary')}
                 </span>
                 <span className="mt-0.5 text-[11px] text-ks-subtle">
-                  PNG, JPG, WebP або SVG · Клік по фото відкриває перегляд на весь екран
+                  {t('dateDetail.dropzoneSecondary')}
                 </span>
               </div>
 
@@ -694,14 +699,21 @@ export function DateDetailView({
                       <button
                         type="button"
                         onClick={() =>
-                          onOpenLightbox(images, idx, title.trim() || 'Зображення події')
+                          onOpenLightbox(
+                            images,
+                            idx,
+                            title.trim() || t('dateDetail.defaultImageLightboxTitle')
+                          )
                         }
-                        title="Відкрити у Lightbox"
+                        title={t('dateDetail.openInLightboxTitle')}
                         className="group relative h-28 w-full shrink-0 overflow-hidden rounded-[6px] border border-ks-border bg-ks-bg sm:h-24 sm:w-32"
                       >
                         <img
                           src={img.dataUrl}
-                          alt={img.description || `Фото ${idx + 1}`}
+                          alt={
+                            img.description ||
+                            t('dateDetail.photoIndex', { index: idx + 1 })
+                          }
                           referrerPolicy="no-referrer"
                           className="h-full w-full object-cover transition-transform duration-[170ms] group-hover:scale-105"
                         />
@@ -710,14 +722,14 @@ export function DateDetailView({
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[11px] tabular-nums text-ks-subtle">
-                            Фото #{idx + 1}
+                            {t('dateDetail.photoIndex', { index: idx + 1 })}
                           </span>
                           <button
                             type="button"
                             onClick={() =>
                               setImages((prev) => prev.filter((item) => item.id !== img.id))
                             }
-                            aria-label="Видалити зображення"
+                            aria-label={t('dateDetail.removeImageAria')}
                             className="flex h-6 w-6 items-center justify-center rounded-[4px] text-ks-subtle transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-red-600 dark:hover:text-red-400"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -735,7 +747,7 @@ export function DateDetailView({
                               )
                             );
                           }}
-                          placeholder="Опис фото або посилання https://... (буде клікабельним у перегляді)"
+                          placeholder={t('dateDetail.imageDescriptionPlaceholder')}
                           className="w-full resize-none rounded-[5px] border border-ks-border bg-ks-surface px-2.5 py-1.5 text-[12px] text-ks-text-2 placeholder-ks-faint focus:border-ks-accent focus:outline-none"
                         />
                       </div>
@@ -752,10 +764,10 @@ export function DateDetailView({
             <section className="rounded-xl border border-ks-border bg-ks-surface p-4">
               <div className="flex items-center gap-2 text-[13px] font-semibold text-ks-text">
                 <Bell className="h-4 w-4 text-ks-accent-fg" />
-                <span>Нагадування</span>
+                <span>{t('dateDetail.remindersHeading')}</span>
               </div>
               <p className="mt-1 text-[12px] text-ks-subtle">
-                Оберіть, за скільки днів попередити про цю дату.
+                {t('dateDetail.remindersHint')}
               </p>
 
               <div className="mt-3 flex flex-wrap gap-1.5">
@@ -774,7 +786,7 @@ export function DateDetailView({
                     >
                       {isActive && <Check className="h-3 w-3" />}
                       <span className="whitespace-nowrap">
-                        {getReminderChipLabelUk(daysOpt)}
+                        {getReminderChipLabel(daysOpt, language)}
                       </span>
                     </button>
                   );
@@ -785,17 +797,18 @@ export function DateDetailView({
                 <div className="mt-3 border-t border-ks-border pt-2.5 text-[11px] text-ks-muted">
                   {nextOccurrenceInfo.daysUntil < 0 ? (
                     <span className="text-ks-subtle">
-                      Дата вже минула ({formatDaysRemainingUk(nextOccurrenceInfo.daysUntil)}).
-                      Увімкніть «Повторювати щороку», щоб планувати її щороку.
+                      {t('dateDetail.pastDateWarning', {
+                        relative: formatDaysRemaining(nextOccurrenceInfo.daysUntil, language),
+                      })}
                     </span>
                   ) : (
                     <span>
-                      Найближча дата:{' '}
+                      {t('dateDetail.nextOccurrenceLabel')}{' '}
                       <strong className="font-medium text-ks-text">
-                        {formatFullDateUk(nextOccurrenceInfo.occurrenceDate).dateLabel}
+                        {formatFullDate(nextOccurrenceInfo.occurrenceDate, language).dateLabel}
                       </strong>{' '}
                       <span className="font-mono tabular-nums text-ks-accent-fg">
-                        ({formatDaysRemainingUk(nextOccurrenceInfo.daysUntil)})
+                        ({formatDaysRemaining(nextOccurrenceInfo.daysUntil, language)})
                       </span>
                     </span>
                   )}
@@ -808,7 +821,7 @@ export function DateDetailView({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-ks-text">
                   <TagIcon className="h-4 w-4 text-ks-accent-fg" />
-                  <span>Теги</span>
+                  <span>{t('dateDetail.tagsHeading')}</span>
                 </div>
                 <button
                   type="button"
@@ -816,7 +829,7 @@ export function DateDetailView({
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-ks-accent-fg hover:text-ks-accent-hover"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Новий тег</span>
+                  <span>{t('dateDetail.newTag')}</span>
                 </button>
               </div>
 
@@ -832,7 +845,7 @@ export function DateDetailView({
                         void handleCreateInlineTag();
                       }
                     }}
-                    placeholder="Назва тегу..."
+                    placeholder={t('dateDetail.newTagPlaceholder')}
                     className="h-8 w-full rounded-[5px] border border-ks-border bg-ks-surface px-2.5 text-[12px] text-ks-text placeholder-ks-faint focus:border-ks-accent focus:outline-none"
                   />
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -841,7 +854,7 @@ export function DateDetailView({
                         key={hex}
                         type="button"
                         onClick={() => setNewTagColor(hex)}
-                        aria-label={`Колір ${hex}`}
+                        aria-label={t('common.chooseColorAria', { hex })}
                         className={`h-5 w-5 rounded-full transition-transform duration-[170ms] ${
                           newTagColor === hex
                             ? 'scale-110 ring-2 ring-ks-text ring-offset-1 ring-offset-ks-chrome'
@@ -857,14 +870,14 @@ export function DateDetailView({
                       onClick={() => setShowNewTagForm(false)}
                       className="h-7 rounded-[5px] border border-ks-border bg-ks-surface-2 px-2.5 text-[11px] text-ks-muted hover:text-ks-text"
                     >
-                      Скасувати
+                      {t('common.cancel')}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleCreateInlineTag()}
                       className="h-7 rounded-[5px] bg-ks-accent px-2.5 text-[11px] font-semibold text-ks-accent-text hover:bg-ks-accent-hover"
                     >
-                      Створити
+                      {t('common.create')}
                     </button>
                   </div>
                 </div>
@@ -872,7 +885,7 @@ export function DateDetailView({
 
               {tags.length === 0 ? (
                 <p className="mt-2.5 text-[12px] text-ks-subtle">
-                  Тегів ще немає — створіть перший, щоб групувати події.
+                  {t('dateDetail.noTagsHint')}
                 </p>
               ) : (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -901,8 +914,8 @@ export function DateDetailView({
                         <button
                           type="button"
                           onClick={() => onRequestDeleteTag(tag)}
-                          aria-label={`Видалити тег ${tag.name}`}
-                          title="Видалити тег"
+                          aria-label={t('dateDetail.deleteTagAria', { name: tag.name })}
+                          title={t('dateDetail.deleteTagTitle')}
                           className="flex h-7 w-6 items-center justify-center rounded-r-[5px] text-ks-faint opacity-70 transition-colors duration-[170ms] hover:text-red-600 dark:hover:text-red-400 hover:opacity-100"
                         >
                           <X className="h-3 w-3" />
@@ -919,7 +932,7 @@ export function DateDetailView({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[13px] font-semibold text-ks-text">
                   <Gift className="h-4 w-4 text-ks-accent-fg" />
-                  <span>Прив’язані записи та подарунки</span>
+                  <span>{t('dateDetail.linkedItemsHeading')}</span>
                 </div>
                 <button
                   type="button"
@@ -927,7 +940,9 @@ export function DateDetailView({
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-ks-accent-fg hover:text-ks-accent-hover"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>{showItemPicker ? 'Сховати' : 'Обрати'}</span>
+                  <span>
+                    {showItemPicker ? t('dateDetail.hidePicker') : t('dateDetail.chooseItems')}
+                  </span>
                 </button>
               </div>
 
@@ -969,10 +984,14 @@ export function DateDetailView({
                                 <span className="font-mono tabular-nums">{item.price}</span>
                               )}
                               {item.isOwned && (
-                                <span className="text-ks-accent-fg">✓ Вже є</span>
+                                <span className="text-ks-accent-fg">
+                                  {t('dateDetail.ownedCheck')}
+                                </span>
                               )}
                               {!item.price && !item.isOwned && (
-                                <span className="text-ks-subtle">Відкрити запис</span>
+                                <span className="text-ks-subtle">
+                                  {t('dateDetail.openItemHint')}
+                                </span>
                               )}
                             </div>
                           </div>
@@ -981,8 +1000,8 @@ export function DateDetailView({
                         <button
                           type="button"
                           onClick={() => handleToggleLinkedItem(item.id)}
-                          aria-label={`Відв’язати ${item.title}`}
-                          title="Відв’язати запис"
+                          aria-label={t('dateDetail.unlinkItemAria', { title: item.title })}
+                          title={t('dateDetail.unlinkItemTitle')}
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] text-ks-subtle transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-red-600 dark:hover:text-red-400"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -993,7 +1012,7 @@ export function DateDetailView({
                 </div>
               ) : (
                 <p className="mt-2.5 text-[12px] text-ks-subtle">
-                  Прив’яжіть ідеї подарунків або вже подаровані речі з бібліотеки «{person.name}».
+                  {t('dateDetail.linkedItemsEmpty', { name: person.name })}
                 </p>
               )}
 
@@ -1006,7 +1025,7 @@ export function DateDetailView({
                       type="text"
                       value={itemSearch}
                       onChange={(e) => setItemSearch(e.target.value)}
-                      placeholder="Пошук записів бібліотеки..."
+                      placeholder={t('dateDetail.searchLibraryPlaceholder')}
                       className="h-8 w-full rounded-[5px] border border-ks-border bg-ks-surface pr-2.5 pl-8 text-[12px] text-ks-text placeholder-ks-faint focus:border-ks-accent focus:outline-none"
                     />
                   </div>
@@ -1014,7 +1033,7 @@ export function DateDetailView({
                   <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
                     {filteredPickerItems.length === 0 ? (
                       <div className="py-3 text-center text-[11px] text-ks-subtle">
-                        Записів не знайдено
+                        {t('dateDetail.noItemsFound')}
                       </div>
                     ) : (
                       filteredPickerItems.map((item) => {

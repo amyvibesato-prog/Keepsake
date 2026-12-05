@@ -1,3 +1,6 @@
+import type { AppLanguage } from '../i18n/types';
+import { translate } from '../i18n/useI18n';
+
 const MAX_DIMENSION = 1200;
 const JPEG_QUALITY = 0.86;
 
@@ -6,12 +9,15 @@ const JPEG_QUALITY = 0.86;
  * Large raster images are gently resized on an offscreen canvas so local
  * IndexedDB storage stays fast and responsive.
  */
-export async function fileToDataUrl(file: File): Promise<string> {
+export async function fileToDataUrl(
+  file: File,
+  lang: AppLanguage = 'uk'
+): Promise<string> {
   if (!file.type.startsWith('image/')) {
-    throw new Error('Оберіть файл зображення (PNG, JPG, WebP або SVG).');
+    throw new Error(translate(lang, 'errors.imageOnly'));
   }
 
-  const rawDataUrl = await readAsDataUrl(file);
+  const rawDataUrl = await readAsDataUrl(file, lang);
 
   // Preserve SVGs and small files directly
   if (file.type === 'image/svg+xml' || file.size < 250_000) {
@@ -19,28 +25,32 @@ export async function fileToDataUrl(file: File): Promise<string> {
   }
 
   try {
-    return await compressImageDataUrl(rawDataUrl, file.type);
+    return await compressImageDataUrl(rawDataUrl, file.type, lang);
   } catch {
     return rawDataUrl;
   }
 }
 
-function readAsDataUrl(file: File): Promise<string> {
+function readAsDataUrl(file: File, lang: AppLanguage): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         resolve(reader.result);
       } else {
-        reject(new Error('Не вдалося прочитати зображення.'));
+        reject(new Error(translate(lang, 'errors.imageReadFailed')));
       }
     };
-    reader.onerror = () => reject(new Error('Помилка читання файлу.'));
+    reader.onerror = () => reject(new Error(translate(lang, 'errors.fileReadFailed')));
     reader.readAsDataURL(file);
   });
 }
 
-function compressImageDataUrl(dataUrl: string, mimeType: string): Promise<string> {
+function compressImageDataUrl(
+  dataUrl: string,
+  mimeType: string,
+  lang: AppLanguage
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -71,7 +81,7 @@ function compressImageDataUrl(dataUrl: string, mimeType: string): Promise<string
       const targetType = mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
       resolve(canvas.toDataURL(targetType, JPEG_QUALITY));
     };
-    img.onerror = () => reject(new Error('Не вдалося обробити зображення.'));
+    img.onerror = () => reject(new Error(translate(lang, 'errors.imageProcessFailed')));
     img.src = dataUrl;
   });
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translate } from '../i18n/useI18n';
 import { createSeedData } from '../storage/seedData';
 import type { StorageAdapter } from '../storage/StorageAdapter';
 import { getActiveStorageAdapter } from '../storage/storageInstance';
@@ -103,6 +104,8 @@ export function useKeepsakeStore() {
   const [allTopRows, setAllTopRows] = useState<TopTierRow[]>([]);
   const [allCalendarEvents, setAllCalendarEvents] = useState<CalendarEvent[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const languageRef = useRef(settings.language);
+  languageRef.current = settings.language;
   const [activePersonId, setActivePersonId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -144,6 +147,7 @@ export function useKeepsakeStore() {
     setAllTopRows(loadedTopRows);
     setAllCalendarEvents(loadedCalendarEvents);
     setSettings(loadedSettings);
+    languageRef.current = loadedSettings.language;
     applyThemeAndAccent(loadedSettings.themeMode, loadedSettings.accentColor);
   }, []);
 
@@ -243,7 +247,9 @@ export function useKeepsakeStore() {
       } catch (err) {
         if (!cancelled) {
           const msg =
-            err instanceof Error ? err.message : 'Не вдалося відкрити локальне сховище.';
+            err instanceof Error
+              ? err.message
+              : translate(languageRef.current, 'common.storageOpenError');
           setError(msg);
         }
       } finally {
@@ -360,7 +366,7 @@ export function useKeepsakeStore() {
         const starterCat: Category = {
           id: generateId('cat'),
           personId: person.id,
-          name: 'Подарунки',
+          name: translate(languageRef.current, 'toasts.starterCategoryName'),
           parentId: null,
           template: 'standard',
           pinned: true,
@@ -373,9 +379,11 @@ export function useKeepsakeStore() {
       }
 
       pushToast(
-        existing
-          ? `Профіль «${person.name}» оновлено`
-          : `Профіль «${person.name}» створено`
+        translate(
+          languageRef.current,
+          existing ? 'toasts.personUpdated' : 'toasts.personCreated',
+          { name: person.name }
+        )
       );
       return person;
     },
@@ -397,7 +405,10 @@ export function useKeepsakeStore() {
         setActivePersonId(null);
       }
       if (target) {
-        pushToast(`Профіль «${target.name}» видалено`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.personDeleted', { name: target.name }),
+          'info'
+        );
       }
     },
     [people, activePersonId, pushToast]
@@ -437,9 +448,11 @@ export function useKeepsakeStore() {
           : [...prev, category]
       );
       pushToast(
-        existing
-          ? `Категорію «${category.name}» оновлено`
-          : `Категорію «${category.name}» додано`
+        translate(
+          languageRef.current,
+          existing ? 'toasts.categoryUpdated' : 'toasts.categoryAdded',
+          { name: category.name }
+        )
       );
       return category;
     },
@@ -459,9 +472,11 @@ export function useKeepsakeStore() {
       await adapter.saveCategory(updated);
       setAllCategories((prev) => prev.map((c) => (c.id === categoryId ? updated : c)));
       pushToast(
-        updated.pinned
-          ? `«${updated.name}» закріплено на панелі`
-          : `«${updated.name}» відкріплено`,
+        translate(
+          languageRef.current,
+          updated.pinned ? 'toasts.categoryPinned' : 'toasts.categoryUnpinned',
+          { name: updated.name }
+        ),
         'info'
       );
     },
@@ -484,7 +499,10 @@ export function useKeepsakeStore() {
       setAllTopRows(freshTopRows);
 
       if (target) {
-        pushToast(`Категорію «${target.name}» видалено`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.categoryDeleted', { name: target.name }),
+          'info'
+        );
       }
     },
     [allCategories, pushToast]
@@ -507,7 +525,10 @@ export function useKeepsakeStore() {
           t.name.toLowerCase() === trimmedName.toLowerCase()
       );
       if (duplicate) {
-        pushToast(`Тег «${duplicate.name}» вже існує`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.tagExists', { name: duplicate.name }),
+          'info'
+        );
         return duplicate;
       }
 
@@ -523,7 +544,13 @@ export function useKeepsakeStore() {
       setAllTags((prev) =>
         existing ? prev.map((t) => (t.id === tag.id ? tag : t)) : [...prev, tag]
       );
-      pushToast(existing ? `Тег «${tag.name}» оновлено` : `Тег «${tag.name}» створено`);
+      pushToast(
+        translate(
+          languageRef.current,
+          existing ? 'toasts.tagUpdated' : 'toasts.tagCreated',
+          { name: tag.name }
+        )
+      );
       return tag;
     },
     [activePersonId, allTags, pushToast]
@@ -545,7 +572,10 @@ export function useKeepsakeStore() {
       setAllCalendarEvents(freshEvents);
 
       if (target) {
-        pushToast(`Тег «${target.name}» видалено`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.tagDeleted', { name: target.name }),
+          'info'
+        );
       }
     },
     [allTags, pushToast]
@@ -602,7 +632,9 @@ export function useKeepsakeStore() {
           ? prev.map((i) => (i.id === item.id ? item : i))
           : [item, ...prev]
       );
-      pushToast(existing ? 'Запис оновлено' : 'Запис додано');
+      pushToast(
+        translate(languageRef.current, existing ? 'toasts.itemUpdated' : 'toasts.itemAdded')
+      );
       return item;
     },
     [activePersonId, allItems, pushToast]
@@ -622,8 +654,8 @@ export function useKeepsakeStore() {
       setAllItems((prev) => prev.map((i) => (i.id === itemId ? updated : i)));
       pushToast(
         updated.isOwned
-          ? `«${updated.title}» позначено як «Вже є / Подаровано»`
-          : `Позначку «Вже є» знято`,
+          ? translate(languageRef.current, 'toasts.itemMarkedOwned', { title: updated.title })
+          : translate(languageRef.current, 'toasts.itemUnmarkedOwned'),
         'info'
       );
     },
@@ -651,7 +683,10 @@ export function useKeepsakeStore() {
         )
       );
       if (target) {
-        pushToast(`Запис «${target.title}» видалено`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.itemDeleted', { title: target.title }),
+          'info'
+        );
       }
     },
     [allItems, pushToast]
@@ -690,7 +725,13 @@ export function useKeepsakeStore() {
       setAllTopRows((prev) =>
         existing ? prev.map((r) => (r.id === row.id ? row : r)) : [...prev, row]
       );
-      pushToast(existing ? `Ряд «${row.title}» оновлено` : `Ряд «${row.title}» додано`);
+      pushToast(
+        translate(
+          languageRef.current,
+          existing ? 'toasts.topRowUpdated' : 'toasts.topRowAdded',
+          { title: row.title }
+        )
+      );
       return row;
     },
     [activePersonId, allTopRows, pushToast]
@@ -701,17 +742,18 @@ export function useKeepsakeStore() {
       if (!activePersonId) return;
       const adapter = adapterRef.current;
       const now = Date.now();
+      const lang = languageRef.current;
       const presets =
         categoryId === null
           ? [
-              { title: 'Горить зараз', color: '#F97316' },
-              { title: 'Дуже хочеться', color: '#84CC16' },
-              { title: 'На потім', color: '#38BDF8' },
+              { title: translate(lang, 'tops.defaultGlobalRow1'), color: '#F97316' },
+              { title: translate(lang, 'tops.defaultGlobalRow2'), color: '#84CC16' },
+              { title: translate(lang, 'tops.defaultGlobalRow3'), color: '#38BDF8' },
             ]
           : [
-              { title: 'Топ-1 (Улюблене)', color: '#84CC16' },
-              { title: 'Дуже подобається', color: '#F59E0B' },
-              { title: 'Варто звернути увагу', color: '#38BDF8' },
+              { title: translate(lang, 'tops.defaultScopedRow1'), color: '#84CC16' },
+              { title: translate(lang, 'tops.defaultScopedRow2'), color: '#F59E0B' },
+              { title: translate(lang, 'tops.defaultScopedRow3'), color: '#38BDF8' },
             ];
 
       const newRows: TopTierRow[] = presets.map((p, idx) => ({
@@ -728,7 +770,7 @@ export function useKeepsakeStore() {
 
       await adapter.saveTopRowsBulk(newRows);
       setAllTopRows((prev) => [...prev, ...newRows]);
-      pushToast('Базові ряди створено');
+      pushToast(translate(lang, 'toasts.defaultTopRowsCreated'));
     },
     [activePersonId, pushToast]
   );
@@ -740,7 +782,10 @@ export function useKeepsakeStore() {
       await adapter.deleteTopRow(rowId);
       setAllTopRows((prev) => prev.filter((r) => r.id !== rowId));
       if (target) {
-        pushToast(`Ряд «${target.title}» видалено, записи повернуто до нерозподілених`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.topRowDeleted', { title: target.title }),
+          'info'
+        );
       }
     },
     [allTopRows, pushToast]
@@ -878,7 +923,13 @@ export function useKeepsakeStore() {
           ? prev.map((e) => (e.id === event.id ? event : e))
           : [...prev, event]
       );
-      pushToast(existing ? `Подію «${event.title}» оновлено` : `Подію «${event.title}» додано`);
+      pushToast(
+        translate(
+          languageRef.current,
+          existing ? 'toasts.eventUpdated' : 'toasts.eventAdded',
+          { title: event.title }
+        )
+      );
       return event;
     },
     [activePersonId, allCalendarEvents, pushToast]
@@ -891,7 +942,10 @@ export function useKeepsakeStore() {
       await adapter.deleteCalendarEvent(eventId);
       setAllCalendarEvents((prev) => prev.filter((e) => e.id !== eventId));
       if (target) {
-        pushToast(`Подію «${target.title}» видалено`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.eventDeleted', { title: target.title }),
+          'info'
+        );
       }
     },
     [allCalendarEvents, pushToast]
@@ -903,6 +957,7 @@ export function useKeepsakeStore() {
       const adapter = adapterRef.current;
       const next: AppSettings = { ...settings, ...patch };
       setSettings(next);
+      languageRef.current = next.language;
       if (patch.themeMode !== undefined || patch.accentColor !== undefined) {
         applyThemeAndAccent(next.themeMode, next.accentColor);
       }
@@ -915,7 +970,7 @@ export function useKeepsakeStore() {
     async (rawColor: string, customName?: string): Promise<AccentPreset | null> => {
       const normalized = normalizeHexColor(rawColor);
       if (!normalized) {
-        pushToast('Введіть коректний HEX-код кольору (наприклад, #84CC16)', 'error');
+        pushToast(translate(languageRef.current, 'toasts.invalidHexColor'), 'error');
         return null;
       }
 
@@ -932,7 +987,11 @@ export function useKeepsakeStore() {
           accentColor: normalized,
           savedAccentPresets: updatedPresets,
         });
-        pushToast(`Шаблон «${trimmedName}» оновлено`);
+        pushToast(
+          translate(languageRef.current, 'toasts.accentTemplateUpdated', {
+            name: trimmedName,
+          })
+        );
         return { ...existingSameColor, name: trimmedName };
       }
 
@@ -945,7 +1004,9 @@ export function useKeepsakeStore() {
         accentColor: normalized,
         savedAccentPresets: [...settings.savedAccentPresets, preset],
       });
-      pushToast(`Шаблон кольору «${preset.name}» збережено`);
+      pushToast(
+        translate(languageRef.current, 'toasts.accentTemplateSaved', { name: preset.name })
+      );
       return preset;
     },
     [settings.savedAccentPresets, updateSettings, pushToast]
@@ -957,7 +1018,12 @@ export function useKeepsakeStore() {
       const nextPresets = settings.savedAccentPresets.filter((p) => p.id !== presetId);
       await updateSettings({ savedAccentPresets: nextPresets });
       if (target) {
-        pushToast(`Шаблон «${target.name}» видалено`, 'info');
+        pushToast(
+          translate(languageRef.current, 'toasts.accentTemplateDeleted', {
+            name: target.name,
+          }),
+          'info'
+        );
       }
     },
     [settings.savedAccentPresets, updateSettings, pushToast]
@@ -969,6 +1035,7 @@ export function useKeepsakeStore() {
 
   const resetDemoData = useCallback(async () => {
     const adapter = adapterRef.current;
+    const preservedLang = languageRef.current;
     await adapter.clearAll();
     const seed = createSeedData();
     for (const person of seed.people) {
@@ -987,10 +1054,14 @@ export function useKeepsakeStore() {
     for (const ev of seed.calendarEvents) {
       await adapter.saveCalendarEvent(ev);
     }
-    await adapter.saveSettings({ ...DEFAULT_SETTINGS, seeded: true });
+    await adapter.saveSettings({
+      ...DEFAULT_SETTINGS,
+      language: preservedLang,
+      seeded: true,
+    });
     await hydrateAll(adapter);
     setActivePersonId(null);
-    pushToast('Демо-дані відновлено', 'info');
+    pushToast(translate(preservedLang, 'toasts.demoDataRestored'), 'info');
   }, [hydrateAll, pushToast]);
 
   return {

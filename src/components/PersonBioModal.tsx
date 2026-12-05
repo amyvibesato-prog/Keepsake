@@ -1,8 +1,9 @@
 import { Cake, Pencil, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 import type { Person } from '../types/models';
-import { formatBirthdayUk, getDaysUntilBirthday, pluralizeUk } from '../utils/date';
+import { formatBirthday, formatDaysRemaining, getDaysUntilBirthday } from '../utils/date';
 import { PersonAvatar } from './PersonAvatar';
 
 interface PersonBioModalProps {
@@ -18,6 +19,8 @@ export function PersonBioModal({
   onClose,
   onEdit,
 }: PersonBioModalProps) {
+  const { language, t } = useI18n();
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -62,14 +65,12 @@ export function PersonBioModal({
               {person.birthday && (
                 <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-ks-muted">
                   <Cake className="h-3.5 w-3.5 text-ks-accent-fg" />
-                  <span>{formatBirthdayUk(person.birthday, true)}</span>
+                  <span>{formatBirthday(person.birthday, true, language)}</span>
                   {daysUntil !== null && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono text-[11px] tabular-nums text-ks-muted">
-                        {daysUntil === 0
-                          ? 'Сьогодні'
-                          : `через ${daysUntil} ${pluralizeUk(daysUntil, 'день', 'дні', 'днів')}`}
+                        {formatDaysRemaining(daysUntil, language)}
                       </span>
                     </>
                   )}
@@ -81,7 +82,7 @@ export function PersonBioModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={t('common.close')}
             className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
           >
             <X className="h-4 w-4" />
@@ -91,16 +92,20 @@ export function PersonBioModal({
         <div className="space-y-4 px-5 py-4">
           {person.bioNote && (
             <div>
-              <div className="mb-1 text-[11px] font-medium text-ks-subtle">Нотатка</div>
+              <div className="mb-1 text-[11px] font-medium text-ks-subtle">
+                {t('personBioModal.noteHeading')}
+              </div>
               <p className="text-[13px] leading-relaxed text-ks-text-2">{person.bioNote}</p>
             </div>
           )}
 
           <div>
-            <div className="mb-2 text-[11px] font-medium text-ks-subtle">Швидкі факти</div>
+            <div className="mb-2 text-[11px] font-medium text-ks-subtle">
+              {t('personBioModal.quickFactsHeading')}
+            </div>
             {person.quickInfo.length === 0 ? (
               <p className="text-[13px] text-ks-subtle">
-                Ще не додано розмірів, алергій чи вподобань.
+                {t('personBioModal.quickFactsEmpty')}
               </p>
             ) : (
               <dl className="divide-y divide-ks-border rounded-[6px] border border-ks-border bg-ks-chrome">
@@ -124,7 +129,7 @@ export function PersonBioModal({
             onClick={onClose}
             className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
           >
-            Закрити
+            {t('common.close')}
           </button>
           <button
             type="button"
@@ -135,7 +140,7 @@ export function PersonBioModal({
             className="flex h-8 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
           >
             <Pencil className="h-3.5 w-3.5" />
-            <span>Редагувати профіль</span>
+            <span>{t('personBioModal.editProfile')}</span>
           </button>
         </div>
       </div>

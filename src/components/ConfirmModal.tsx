@@ -1,6 +1,7 @@
 import { AlertTriangle, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -17,12 +18,15 @@ export function ConfirmModal({
   isOpen,
   title,
   description,
-  confirmLabel = 'Підтвердити',
-  cancelLabel = 'Скасувати',
+  confirmLabel,
+  cancelLabel,
   variant = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const { t } = useI18n();
+  const effectiveConfirmLabel = confirmLabel ?? t('common.confirm');
+  const effectiveCancelLabel = cancelLabel ?? t('common.cancel');
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -64,7 +68,7 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Закрити"
+            aria-label={t('common.close')}
             className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
           >
             <X className="h-4 w-4" />
@@ -79,7 +83,7 @@ export function ConfirmModal({
             onClick={onCancel}
             className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
           >
-            {cancelLabel}
+            {effectiveCancelLabel}
           </button>
           <button
             type="button"
@@ -90,7 +94,7 @@ export function ConfirmModal({
                 : 'bg-ks-accent text-ks-accent-text hover:bg-ks-accent-hover'
             }`}
           >
-            {confirmLabel}
+            {effectiveConfirmLabel}
           </button>
         </div>
       </div>

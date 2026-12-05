@@ -448,6 +448,7 @@ export class IndexedDBAdapter implements StorageAdapter {
       ...DEFAULT_SETTINGS,
       ...record.value,
       themeMode: record.value?.themeMode === 'light' ? 'light' : 'dark',
+      language: record.value?.language === 'en' ? 'en' : 'uk',
       accentColor:
         typeof record.value?.accentColor === 'string' && record.value.accentColor.trim()
           ? record.value.accentColor.trim()

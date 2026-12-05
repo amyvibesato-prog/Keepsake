@@ -2,6 +2,7 @@ import { Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CategoryInput } from '../hooks/useKeepsakeStore';
+import { useI18n } from '../i18n/useI18n';
 import type { Category, CategoryTemplate } from '../types/models';
 import { CustomSelect, type SelectOption } from './CustomSelect';
 
@@ -15,19 +16,6 @@ interface CategoryModalProps {
   onRequestDelete?: (category: Category) => void;
 }
 
-const TEMPLATE_OPTIONS: SelectOption[] = [
-  {
-    value: 'standard',
-    label: 'Стандартна',
-    hint: 'Записи, фото та нотатки',
-  },
-  {
-    value: 'tops',
-    label: 'Топи',
-    hint: 'Для рейтингів та списків бажань (Етап 3)',
-  },
-];
-
 export function CategoryModal({
   isOpen,
   category,
@@ -37,6 +25,7 @@ export function CategoryModal({
   onSave,
   onRequestDelete,
 }: CategoryModalProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState<string>('');
   const [template, setTemplate] = useState<CategoryTemplate>('standard');
@@ -44,6 +33,22 @@ export function CategoryModal({
   const [isSaving, setIsSaving] = useState(false);
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const templateOptions: SelectOption[] = useMemo(
+    () => [
+      {
+        value: 'standard',
+        label: t('categoryModal.templateStandardLabel'),
+        hint: t('categoryModal.templateStandardHint'),
+      },
+      {
+        value: 'tops',
+        label: t('categoryModal.templateTopsLabel'),
+        hint: t('categoryModal.templateTopsHint'),
+      },
+    ],
+    [t]
+  );
 
   const hasChildren = useMemo(
     () => (category ? allCategories.some((c) => c.parentId === category.id) : false),
@@ -55,13 +60,13 @@ export function CategoryModal({
       (c) => c.parentId === null && c.id !== category?.id
     );
     return [
-      { value: '', label: 'Без батьківської (верхній рівень)' },
+      { value: '', label: t('categoryModal.noParentOption') },
       ...topLevel.map((c) => ({
         value: c.id,
         label: c.name,
       })),
     ];
-  }, [allCategories, category]);
+  }, [allCategories, category, t]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -130,15 +135,15 @@ export function CategoryModal({
         <div className="flex items-center justify-between border-b border-ks-border px-5 py-4">
           <h2 id="category-modal-title" className="text-[15px] font-semibold text-ks-text">
             {category
-              ? 'Редагувати категорію'
+              ? t('categoryModal.editTitle')
               : defaultParentId
-              ? 'Нова підкатегорія'
-              : 'Нова категорія'}
+              ? t('categoryModal.newSubcategoryTitle')
+              : t('categoryModal.newCategoryTitle')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={t('common.close')}
             className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
           >
             <X className="h-4 w-4" />
@@ -152,7 +157,7 @@ export function CategoryModal({
                 htmlFor="category-name-input"
                 className="mb-1.5 block text-[12px] font-medium text-ks-muted"
               >
-                Назва <span className="text-ks-accent-fg">*</span>
+                {t('categoryModal.nameLabel')} <span className="text-ks-accent-fg">*</span>
               </label>
               <input
                 ref={nameInputRef}
@@ -161,7 +166,7 @@ export function CategoryModal({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Наприклад, Подарунки або Ідеї"
+                placeholder={t('categoryModal.namePlaceholder')}
                 className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 text-[13px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
               />
             </div>
@@ -171,7 +176,7 @@ export function CategoryModal({
                 htmlFor="category-parent-select"
                 className="mb-1.5 block text-[12px] font-medium text-ks-muted"
               >
-                Батьківська категорія
+                {t('categoryModal.parentLabel')}
               </label>
               <CustomSelect
                 id="category-parent-select"
@@ -182,7 +187,7 @@ export function CategoryModal({
               />
               {hasChildren && (
                 <p className="mt-1 text-[11px] text-ks-subtle">
-                  Категорію з підкатегоріями не можна зробити підкатегорією.
+                  {t('categoryModal.cannotNestHint')}
                 </p>
               )}
             </div>
@@ -192,13 +197,13 @@ export function CategoryModal({
                 htmlFor="category-template-select"
                 className="mb-1.5 block text-[12px] font-medium text-ks-muted"
               >
-                Тип шаблону
+                {t('categoryModal.templateLabel')}
               </label>
               <CustomSelect
                 id="category-template-select"
                 value={template}
                 onChange={(val) => setTemplate(val as CategoryTemplate)}
-                options={TEMPLATE_OPTIONS}
+                options={templateOptions}
               />
             </div>
 
@@ -206,10 +211,10 @@ export function CategoryModal({
               <div className="flex items-center justify-between rounded-[6px] border border-ks-border bg-ks-chrome px-3.5 py-2.5">
                 <div>
                   <div className="text-[13px] font-medium text-ks-text">
-                    Закріпити в бічній панелі
+                    {t('categoryModal.pinInSidebarTitle')}
                   </div>
                   <div className="text-[11px] text-ks-subtle">
-                    Швидкий перехід у блоці «Закріплені»
+                    {t('categoryModal.pinInSidebarHint')}
                   </div>
                 </div>
                 <button
@@ -244,10 +249,10 @@ export function CategoryModal({
                     onClose();
                     onRequestDelete(category);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-transparent px-2.5 text-[12px] font-medium text-red-600 dark:text-red-400 transition-colors duration-[170ms] hover:border-red-500/30 hover:bg-red-500/10"
+                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-transparent px-2.5 text-[12px] font-medium text-red-600 transition-colors duration-[170ms] hover:border-red-500/30 hover:bg-red-500/10 dark:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Видалити</span>
+                  <span>{t('common.delete')}</span>
                 </button>
               )}
             </div>
@@ -258,14 +263,14 @@ export function CategoryModal({
                 onClick={onClose}
                 className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
               >
-                Скасувати
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={!name.trim() || isSaving}
                 className="h-8 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {category ? 'Зберегти' : 'Створити'}
+                {category ? t('common.save') : t('common.create')}
               </button>
             </div>
           </div>

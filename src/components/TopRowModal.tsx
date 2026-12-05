@@ -2,6 +2,7 @@ import { Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TopRowInput } from '../hooks/useKeepsakeStore';
+import { useI18n } from '../i18n/useI18n';
 import { TIER_COLOR_PALETTE, type TopTierRow } from '../types/models';
 
 interface TopRowModalProps {
@@ -21,6 +22,7 @@ export function TopRowModal({
   onSave,
   onRequestDelete,
 }: TopRowModalProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState('');
   const [color, setColor] = useState(TIER_COLOR_PALETTE[3]);
   const [isSaving, setIsSaving] = useState(false);
@@ -86,12 +88,12 @@ export function TopRowModal({
       >
         <div className="flex items-center justify-between border-b border-ks-border px-5 py-4">
           <h2 id="top-row-modal-title" className="text-[15px] font-semibold text-ks-text">
-            {row ? 'Редагувати ряд' : 'Новий ряд у топі'}
+            {row ? t('topRowModal.editTitle') : t('topRowModal.newTitle')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={t('common.close')}
             className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
           >
             <X className="h-4 w-4" />
@@ -105,7 +107,7 @@ export function TopRowModal({
                 htmlFor="top-row-title-input"
                 className="mb-1.5 block text-[12px] font-medium text-ks-muted"
               >
-                Назва ряду <span className="text-ks-accent-fg">*</span>
+                {t('topRowModal.nameLabel')} <span className="text-ks-accent-fg">*</span>
               </label>
               <input
                 ref={inputRef}
@@ -114,20 +116,22 @@ export function TopRowModal({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Наприклад, Горить зараз або Ідеї на зиму"
+                placeholder={t('topRowModal.namePlaceholder')}
                 className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 text-[13px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
               />
             </div>
 
             <div>
-              <div className="mb-2 text-[12px] font-medium text-ks-muted">Акцентний колір</div>
+              <div className="mb-2 text-[12px] font-medium text-ks-muted">
+                {t('topRowModal.accentColorLabel')}
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {TIER_COLOR_PALETTE.map((hex) => (
                   <button
                     key={hex}
                     type="button"
                     onClick={() => setColor(hex)}
-                    aria-label={`Обрати колір ${hex}`}
+                    aria-label={t('common.chooseColorAria', { hex })}
                     style={{ backgroundColor: hex }}
                     className={`h-6 w-6 rounded-[4px] transition-transform duration-[140ms] ${
                       color === hex
@@ -141,7 +145,9 @@ export function TopRowModal({
 
             {/* Live mini preview of row header */}
             <div className="pt-1">
-              <div className="mb-1.5 text-[11px] text-ks-subtle">Попередній вигляд</div>
+              <div className="mb-1.5 text-[11px] text-ks-subtle">
+                {t('topRowModal.previewLabel')}
+              </div>
               <div
                 style={{
                   backgroundColor: `${color}16`,
@@ -154,7 +160,7 @@ export function TopRowModal({
                   className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
                 />
                 <span className="truncate text-[13px] font-semibold text-ks-text">
-                  {title.trim() || 'Назва ряду'}
+                  {title.trim() || t('topRowModal.previewFallback')}
                 </span>
               </div>
             </div>
@@ -169,10 +175,10 @@ export function TopRowModal({
                     onClose();
                     onRequestDelete(row);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-transparent px-2.5 text-[12px] font-medium text-red-600 dark:text-red-400 transition-colors duration-[170ms] hover:border-red-500/30 hover:bg-red-500/10"
+                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-transparent px-2.5 text-[12px] font-medium text-red-600 transition-colors duration-[170ms] hover:border-red-500/30 hover:bg-red-500/10 dark:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Видалити</span>
+                  <span>{t('common.delete')}</span>
                 </button>
               )}
             </div>
@@ -183,14 +189,14 @@ export function TopRowModal({
                 onClick={onClose}
                 className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
               >
-                Скасувати
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={!title.trim() || isSaving}
                 className="h-8 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {row ? 'Зберегти' : 'Додати ряд'}
+                {row ? t('common.save') : t('topRowModal.addRow')}
               </button>
             </div>
           </div>

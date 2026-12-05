@@ -12,12 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
+import { useI18n } from '../i18n/useI18n';
 import type { Item, ItemImage, Tag } from '../types/models';
 import {
-  formatDaysRemainingUk,
-  formatFullDateUk,
+  formatDaysRemaining,
+  formatFullDate,
   getDaysDiffFromToday,
-  pluralizeUk,
+  pluralizeByLang,
 } from '../utils/date';
 import type { CalendarDisplayEvent } from '../utils/reminders';
 import { normalizeExternalUrl } from '../utils/url';
@@ -45,6 +46,8 @@ export function CalendarDateInspector({
   onCreateEventForDate,
   onOpenLightbox,
 }: CalendarDateInspectorProps) {
+  const { language, t } = useI18n();
+
   useEffect(() => {
     if (!selectedDate || isLightboxOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,18 +60,18 @@ export function CalendarDateInspector({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedDate, isLightboxOpen, onClose]);
 
-  const tagMap = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
+  const tagMap = useMemo(() => new Map(tags.map((tag) => [tag.id, tag])), [tags]);
   const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   if (!selectedDate) return null;
 
-  const { dateLabel, weekdayLabel } = formatFullDateUk(selectedDate);
+  const { dateLabel, weekdayLabel } = formatFullDate(selectedDate, language);
   const diffDays = getDaysDiffFromToday(selectedDate);
-  const relativeLabel = diffDays !== null ? formatDaysRemainingUk(diffDays) : null;
+  const relativeLabel = diffDays !== null ? formatDaysRemaining(diffDays, language) : null;
 
   return (
     <aside
-      aria-label="Деталі обраної дати"
+      aria-label={t('dateInspector.panelAria')}
       className="flex h-full w-full shrink-0 flex-col border-l border-ks-border bg-ks-chrome sm:w-[356px] xl:w-[392px]"
     >
       {/* Inspector Header */}
@@ -101,7 +104,7 @@ export function CalendarDateInspector({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Закрити панель дати"
+          aria-label={t('dateInspector.closePanelAria')}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] border border-ks-border bg-ks-surface text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text"
         >
           <X className="h-4 w-4" />
@@ -113,10 +116,10 @@ export function CalendarDateInspector({
         {events.length === 0 ? (
           <div className="rounded-xl border border-dashed border-ks-border bg-ks-surface/70 px-4 py-7 text-center">
             <p className="text-[13px] font-medium text-ks-text-2">
-              На цю дату подій ще немає
+              {t('dateInspector.emptyTitle')}
             </p>
             <p className="mt-1.5 text-[12px] leading-relaxed text-ks-subtle">
-              Додайте важливу дату, зустріч, спогад або запланований подарунок з нагадуваннями.
+              {t('dateInspector.emptyDescription')}
             </p>
           </div>
         ) : (
@@ -126,7 +129,7 @@ export function CalendarDateInspector({
               : null;
             const resolvedTags = ev.tagIds
               .map((id) => tagMap.get(id))
-              .filter((t): t is Tag => Boolean(t));
+              .filter((tag): tag is Tag => Boolean(tag));
             const linkedCount = ev.linkedItemIds.filter((id) => itemMap.has(id)).length;
             const coverImg = ev.images[0];
 
@@ -160,7 +163,9 @@ export function CalendarDateInspector({
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ks-muted">
                       <span
                         className="inline-flex items-center gap-0.5"
-                        aria-label={`Важливість ${ev.importance} з 5`}
+                        aria-label={t('dateInspector.importanceAria', {
+                          stars: ev.importance,
+                        })}
                       >
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
@@ -181,7 +186,7 @@ export function CalendarDateInspector({
                           </span>
                           <span className="inline-flex items-center gap-1 text-ks-muted">
                             <Repeat className="h-3 w-3 text-ks-subtle" />
-                            <span>Щороку</span>
+                            <span>{t('dateInspector.yearly')}</span>
                           </span>
                         </>
                       )}
@@ -211,7 +216,7 @@ export function CalendarDateInspector({
                         onOpenLightbox(ev.images, 0, ev.title);
                       }}
                       className="relative block h-28 w-full overflow-hidden text-left"
-                      title="Переглянути зображення"
+                      title={t('dateInspector.viewImageTitle')}
                     >
                       <img
                         src={coverImg.dataUrl}
@@ -242,7 +247,7 @@ export function CalendarDateInspector({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        title="Відкрити посилання локації"
+                        title={t('dateInspector.openLocationLinkTitle')}
                         className="inline-flex shrink-0 items-center gap-1 text-[11px] text-ks-accent-fg hover:text-ks-accent-hover"
                       >
                         <ExternalLink className="h-3 w-3" />
@@ -266,11 +271,12 @@ export function CalendarDateInspector({
                         <Gift className="h-3 w-3 text-ks-accent-fg" />
                         <span className="tabular-nums">
                           {linkedCount}{' '}
-                          {pluralizeUk(
+                          {pluralizeByLang(
                             linkedCount,
-                            'прив’язаний запис',
-                            'прив’язані записи',
-                            'прив’язаних записів'
+                            language,
+                            t('common.linkedItemSingular'),
+                            t('common.linkedItemFew'),
+                            t('common.linkedItemMany')
                           )}
                         </span>
                       </span>
@@ -294,10 +300,12 @@ export function CalendarDateInspector({
                 {/* Open full view action */}
                 <div className="mt-3 flex items-center justify-between border-t border-ks-border pt-2.5">
                   <span className="text-[11px] text-ks-subtle">
-                    {ev.isVirtualBirthday ? 'Дата з профілю' : 'Деталі та редагування'}
+                    {ev.isVirtualBirthday
+                      ? t('dateInspector.profileDateLabel')
+                      : t('dateInspector.detailsAndEditLabel')}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[12px] font-medium text-ks-accent-fg transition-colors duration-[170ms] group-hover:text-ks-accent-hover">
-                    <span>Відкрити повністю</span>
+                    <span>{t('dateInspector.openFull')}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -315,7 +323,7 @@ export function CalendarDateInspector({
           className="flex h-9 w-full items-center justify-center gap-2 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
         >
           <CalendarPlus className="h-4 w-4" />
-          <span className="whitespace-nowrap">Додати подію на цю дату</span>
+          <span className="whitespace-nowrap">{t('dateInspector.addEventForDate')}</span>
         </button>
       </div>
     </aside>

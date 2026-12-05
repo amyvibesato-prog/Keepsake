@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 import type { ToastMessage } from '../types/models';
 
 interface ToastContainerProps {
@@ -8,6 +9,7 @@ interface ToastContainerProps {
 }
 
 export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
+  const { t } = useI18n();
   if (toasts.length === 0) return null;
 
   return createPortal(
@@ -40,7 +42,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
-              aria-label="Закрити сповіщення"
+              aria-label={t('common.dismissNotification')}
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-ks-subtle transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
             >
               <X className="h-3.5 w-3.5" />

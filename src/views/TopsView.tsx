@@ -16,8 +16,9 @@ import {
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TopRowInput } from '../hooks/useKeepsakeStore';
+import { useI18n } from '../i18n/useI18n';
 import type { Item, ItemImage, TopTierRow } from '../types/models';
-import { pluralizeUk } from '../utils/date';
+import { pluralizeByLang } from '../utils/date';
 
 interface TopsViewProps {
   scopeCategoryId: string | null;
@@ -71,6 +72,7 @@ export function TopsView({
   onOpenItem,
   onOpenLightbox,
 }: TopsViewProps) {
+  const { language, t } = useI18n();
   const [poolOpen, setPoolOpen] = useState(true);
   const [inlineEditRowId, setInlineEditRowId] = useState<string | null>(null);
   const [inlineEditTitle, setInlineEditTitle] = useState('');
@@ -415,7 +417,7 @@ export function TopsView({
           {item.isOwned && (
             <span className="pointer-events-none absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded-[4px] border border-ks-accent-border bg-ks-badge-bg px-1 py-0.5 text-[10px] font-medium text-ks-accent-fg">
               <Check className="h-2.5 w-2.5 stroke-[2.5]" />
-              <span>Є</span>
+              <span>{t('tops.ownedShort')}</span>
             </span>
           )}
 
@@ -435,8 +437,8 @@ export function TopsView({
                 e.stopPropagation();
                 onOpenLightbox(item.images, 0, item);
               }}
-              title="Відкрити зображення"
-              aria-label={`Відкрити фото для ${item.title}`}
+              title={t('tops.openPhotoTitle')}
+              aria-label={t('tops.openPhotoAria', { title: item.title })}
               className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border-strong bg-ks-badge-bg text-ks-text opacity-0 transition-opacity duration-[150ms] hover:border-ks-accent hover:text-ks-accent-fg group-hover:opacity-100 focus-visible:opacity-100"
             >
               <ImageIcon className="h-3 w-3" />
@@ -455,7 +457,7 @@ export function TopsView({
             <div className="flex items-center gap-1 font-mono text-[10px] tabular-nums">
               {item.isTaboo ? (
                 <span className="rounded-[3px] border border-rose-500/35 bg-rose-500/10 px-1 py-0.5 font-sans text-[10px] text-rose-600 dark:text-rose-300">
-                  💔 Табу
+                  {t('tops.tabooBadge')}
                 </span>
               ) : (
                 <>
@@ -500,19 +502,24 @@ export function TopsView({
           <div className="flex items-center gap-2">
             <h2 className="text-[16px] font-semibold text-ks-text">
               {scopeCategoryId === null
-                ? 'Топи бажань'
-                : `Топ категорії «${scopeTitle ?? ''}»`}
+                ? t('tops.globalTitle')
+                : t('tops.scopedTitle', { name: scopeTitle ?? '' })}
             </h2>
             <span className="font-mono text-[11px] tabular-nums text-ks-subtle">
-              {sortedRows.length}{' '}
-              {pluralizeUk(sortedRows.length, 'ряд', 'ряди', 'рядів')} · {placedIds.size} у
-              топі
+              {t('tops.statsLabel', {
+                rowsCount: sortedRows.length,
+                rowsUnit: pluralizeByLang(
+                  sortedRows.length,
+                  language,
+                  t('common.rowSingular'),
+                  t('common.rowFew'),
+                  t('common.rowMany')
+                ),
+                placedCount: placedIds.size,
+              })}
             </span>
           </div>
-          <p className="mt-0.5 text-[12px] text-ks-muted">
-            Перетягуйте картки між рядами для актуального пріоритету подарунків — незалежно від
-            реакцій ❤️ / 🔥 / 💔 / 🤍.
-          </p>
+          <p className="mt-0.5 text-[12px] text-ks-muted">{t('tops.subtitle')}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -522,7 +529,7 @@ export function TopsView({
             className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface px-3 text-[12px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2"
           >
             <Plus className="h-3.5 w-3.5 text-ks-accent-fg" />
-            <span className="whitespace-nowrap">Додати запис</span>
+            <span className="whitespace-nowrap">{t('tops.addItem')}</span>
           </button>
 
           <button
@@ -531,7 +538,7 @@ export function TopsView({
             className="flex h-8 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[12px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span className="whitespace-nowrap">Додати ряд</span>
+            <span className="whitespace-nowrap">{t('tops.addRow')}</span>
           </button>
         </div>
       </div>
@@ -543,11 +550,10 @@ export function TopsView({
             <Trophy className="h-5 w-5" />
           </div>
           <h3 className="mt-3.5 text-[15px] font-semibold text-ks-text">
-            Ще немає рядів пріоритету
+            {t('tops.emptyTitle')}
           </h3>
           <p className="mt-1 max-w-md text-[13px] leading-relaxed text-ks-muted">
-            Створіть власні ряди (наприклад, «Горить зараз», «Дуже хочеться», «На потім») і
-            перетягуйте туди картки записів.
+            {t('tops.emptyDescription')}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <button
@@ -556,7 +562,7 @@ export function TopsView({
               className="flex h-8 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[12px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
             >
               <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-              <span>Додати ряд</span>
+              <span>{t('tops.addRow')}</span>
             </button>
             <button
               type="button"
@@ -564,7 +570,7 @@ export function TopsView({
               className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[12px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
             >
               <Layers className="h-3.5 w-3.5 text-ks-accent-fg" />
-              <span>Створити базові 3 ряди</span>
+              <span>{t('tops.createDefaultRows')}</span>
             </button>
           </div>
         </div>
@@ -628,7 +634,7 @@ export function TopsView({
                           type="button"
                           onDoubleClick={() => startInlineRename(row)}
                           onClick={() => onEditRow(row)}
-                          title="Натисніть для редагування або двічі клікніть для швидкого перейменування"
+                          title={t('tops.editRowTitleTooltip')}
                           className="line-clamp-2 text-left text-[13px] font-semibold leading-snug text-ks-text transition-colors duration-[150ms] hover:text-ks-accent-fg"
                         >
                           {row.title}
@@ -637,7 +643,13 @@ export function TopsView({
                     </div>
                     <div className="mt-1 pl-[18px] font-mono text-[11px] tabular-nums text-ks-muted">
                       {rowItems.length}{' '}
-                      {pluralizeUk(rowItems.length, 'запис', 'записи', 'записів')}
+                      {pluralizeByLang(
+                        rowItems.length,
+                        language,
+                        t('common.itemSingular'),
+                        t('common.itemFew'),
+                        t('common.itemMany')
+                      )}
                     </div>
                   </div>
 
@@ -647,8 +659,8 @@ export function TopsView({
                       type="button"
                       disabled={rowIdx === 0}
                       onClick={() => onReorderRow(row.id, 'up')}
-                      title="Перемістити ряд вище"
-                      aria-label="Перемістити ряд вище"
+                      title={t('tops.moveRowUp')}
+                      aria-label={t('tops.moveRowUp')}
                       className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border bg-ks-chrome/80 text-ks-muted transition-colors duration-[150ms] hover:border-ks-border-strong hover:text-ks-text disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <ArrowUp className="h-3 w-3" />
@@ -657,8 +669,8 @@ export function TopsView({
                       type="button"
                       disabled={rowIdx === sortedRows.length - 1}
                       onClick={() => onReorderRow(row.id, 'down')}
-                      title="Перемістити ряд нижче"
-                      aria-label="Перемістити ряд нижче"
+                      title={t('tops.moveRowDown')}
+                      aria-label={t('tops.moveRowDown')}
                       className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border bg-ks-chrome/80 text-ks-muted transition-colors duration-[150ms] hover:border-ks-border-strong hover:text-ks-text disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <ArrowDown className="h-3 w-3" />
@@ -666,8 +678,8 @@ export function TopsView({
                     <button
                       type="button"
                       onClick={() => onEditRow(row)}
-                      title="Редагувати назву та колір"
-                      aria-label={`Редагувати ряд ${row.title}`}
+                      title={t('tops.editRowButtonTitle')}
+                      aria-label={t('tops.editRowAria', { title: row.title })}
                       className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border bg-ks-chrome/80 text-ks-muted transition-colors duration-[150ms] hover:border-ks-border-strong hover:text-ks-text"
                     >
                       <Pencil className="h-3 w-3" />
@@ -675,8 +687,8 @@ export function TopsView({
                     <button
                       type="button"
                       onClick={() => onRequestDeleteRow(row)}
-                      title="Видалити ряд"
-                      aria-label={`Видалити ряд ${row.title}`}
+                      title={t('tops.deleteRowTitle')}
+                      aria-label={t('tops.deleteRowAria', { title: row.title })}
                       className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border bg-ks-chrome/80 text-ks-muted transition-colors duration-[150ms] hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -705,8 +717,8 @@ export function TopsView({
                       }`}
                     >
                       {isRowDropActive
-                        ? 'Відпустіть картку, щоб помістити у цей ряд'
-                        : 'Перетягніть картку сюди'}
+                        ? t('tops.dropToPlace')
+                        : t('tops.dragHerePlaceholder')}
                     </div>
                   ) : (
                     <>
@@ -778,7 +790,7 @@ export function TopsView({
               <ChevronRight className="h-4 w-4 text-ks-muted" />
             )}
             <span className="text-[13px] font-semibold text-ks-text">
-              Інші / Нерозподілені записи
+              {t('tops.unrankedHeading')}
             </span>
             <span className="font-mono text-[11px] tabular-nums text-ks-subtle">
               {unrankedItems.length}
@@ -787,7 +799,7 @@ export function TopsView({
 
           {activeDrag && activeDrag.sourceRowId !== null && (
             <span className="text-[11px] font-medium text-ks-accent-fg">
-              Перетягніть сюди, щоб прибрати з топу
+              {t('tops.dragToUnrankHint')}
             </span>
           )}
         </div>
@@ -798,17 +810,17 @@ export function TopsView({
               <div className="flex flex-col items-center justify-center rounded-[6px] border border-dashed border-ks-border py-6 text-center text-[12px] text-ks-subtle">
                 {items.length === 0 ? (
                   <>
-                    <span>У цьому розділі ще немає записів.</span>
+                    <span>{t('tops.noItemsInScope')}</span>
                     <button
                       type="button"
                       onClick={onAddItem}
                       className="mt-2 font-medium text-ks-accent-fg hover:underline"
                     >
-                      + Додати перший запис
+                      {t('tops.addFirstItem')}
                     </button>
                   </>
                 ) : (
-                  <span>Усі записи вже розподілено по рядах вище.</span>
+                  <span>{t('tops.allItemsPlaced')}</span>
                 )}
               </div>
             ) : (

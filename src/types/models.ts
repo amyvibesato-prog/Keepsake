@@ -1,3 +1,6 @@
+import type { AppLanguage } from '../i18n/types';
+export type { AppLanguage } from '../i18n/types';
+
 export interface QuickInfoItem {
   id: string;
   label: string;
@@ -140,6 +143,7 @@ export interface AppSettings {
   themeMode: ThemeMode;
   accentColor: string;
   savedAccentPresets: AccentPreset[];
+  language: AppLanguage;
   seeded: boolean;
 }
 
@@ -169,6 +173,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   themeMode: 'dark',
   accentColor: '#84CC16',
   savedAccentPresets: [],
+  language: 'uk',
   seeded: false,
 };
 

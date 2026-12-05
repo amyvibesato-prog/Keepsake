@@ -1,7 +1,8 @@
 import { ArrowRight, Cake, Pencil, Plus, Settings, Trash2, Users } from 'lucide-react';
 import { PersonAvatar } from '../components/PersonAvatar';
+import { useI18n } from '../i18n/useI18n';
 import type { Person } from '../types/models';
-import { formatBirthdayUk, pluralizeUk } from '../utils/date';
+import { formatBirthday, pluralizeByLang } from '../utils/date';
 
 interface PersonPickerViewProps {
   people: Person[];
@@ -22,6 +23,8 @@ export function PersonPickerView({
   onRequestDeletePerson,
   onOpenSettings,
 }: PersonPickerViewProps) {
+  const { language, t } = useI18n();
+
   return (
     <main className="flex-1 overflow-y-auto bg-ks-bg">
       <div className="mx-auto flex w-full max-w-[1120px] flex-col px-6 py-10 md:px-10 md:py-14">
@@ -29,10 +32,10 @@ export function PersonPickerView({
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ks-border pb-6">
           <div>
             <h1 className="text-[26px] font-semibold tracking-tight text-ks-text">
-              Вибір людини
+              {t('personPicker.title')}
             </h1>
             <p className="mt-1.5 text-[14px] text-ks-muted">
-              Оберіть профіль, щоб відкрити полотно вподобань, нотаток та ідей для подарунків.
+              {t('personPicker.subtitle')}
             </p>
           </div>
 
@@ -43,7 +46,7 @@ export function PersonPickerView({
               className="flex h-9 items-center gap-2 rounded-[6px] border border-ks-border bg-ks-surface px-3 text-[13px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text"
             >
               <Settings className="h-4 w-4" />
-              <span className="whitespace-nowrap">Налаштування</span>
+              <span className="whitespace-nowrap">{t('personPicker.settings')}</span>
             </button>
             <button
               type="button"
@@ -51,7 +54,7 @@ export function PersonPickerView({
               className="flex h-9 items-center gap-1.5 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span className="whitespace-nowrap">Додати людину</span>
+              <span className="whitespace-nowrap">{t('personPicker.addPerson')}</span>
             </button>
           </div>
         </div>
@@ -63,10 +66,10 @@ export function PersonPickerView({
               <Users className="h-5 w-5" />
             </div>
             <h2 className="mt-4 text-[16px] font-semibold text-ks-text">
-              Поки що немає жодного профілю
+              {t('personPicker.emptyTitle')}
             </h2>
             <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-ks-muted">
-              Додайте першу людину, щоб зберігати її улюблену каву, розміри, ідеї для подарунків і важливі деталі в одному місці.
+              {t('personPicker.emptyDescription')}
             </p>
             <button
               type="button"
@@ -74,7 +77,7 @@ export function PersonPickerView({
               className="mt-5 flex h-9 items-center gap-1.5 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span>Додати людину</span>
+              <span>{t('personPicker.addPerson')}</span>
             </button>
           </div>
         ) : (
@@ -107,16 +110,23 @@ export function PersonPickerView({
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] text-ks-muted">
                             <span className="font-mono tabular-nums">
                               {counts.items}{' '}
-                              {pluralizeUk(counts.items, 'запис', 'записи', 'записів')}
+                              {pluralizeByLang(
+                                counts.items,
+                                language,
+                                t('common.itemSingular'),
+                                t('common.itemFew'),
+                                t('common.itemMany')
+                              )}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span className="font-mono tabular-nums">
                               {counts.categories}{' '}
-                              {pluralizeUk(
+                              {pluralizeByLang(
                                 counts.categories,
-                                'категорія',
-                                'категорії',
-                                'категорій'
+                                language,
+                                t('common.categorySingular'),
+                                t('common.categoryFew'),
+                                t('common.categoryMany')
                               )}
                             </span>
                           </div>
@@ -127,7 +137,11 @@ export function PersonPickerView({
                     {person.birthday && (
                       <div className="mt-4 flex items-center gap-1.5 text-[12px] text-ks-muted">
                         <Cake className="h-3.5 w-3.5 shrink-0 text-ks-accent-fg" />
-                        <span>День народження: {formatBirthdayUk(person.birthday)}</span>
+                        <span>
+                          {t('personPicker.birthdayLabel', {
+                            date: formatBirthday(person.birthday, false, language),
+                          })}
+                        </span>
                       </div>
                     )}
 
@@ -142,7 +156,7 @@ export function PersonPickerView({
                         ))}
                         {person.quickInfo.length > 4 && (
                           <div className="pt-0.5 font-mono text-[11px] text-ks-subtle">
-                            +{person.quickInfo.length - 4} ще
+                            {t('common.moreCount', { count: person.quickInfo.length - 4 })}
                           </div>
                         )}
                       </dl>
@@ -161,8 +175,8 @@ export function PersonPickerView({
                       <button
                         type="button"
                         onClick={() => onEditPerson(person)}
-                        title="Редагувати профіль"
-                        aria-label={`Редагувати ${person.name}`}
+                        title={t('personPicker.editProfileTitle')}
+                        aria-label={t('personPicker.editPersonAria', { name: person.name })}
                         className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -170,8 +184,8 @@ export function PersonPickerView({
                       <button
                         type="button"
                         onClick={() => onRequestDeletePerson(person)}
-                        title="Видалити профіль"
-                        aria-label={`Видалити ${person.name}`}
+                        title={t('personPicker.deleteProfileTitle')}
+                        aria-label={t('personPicker.deletePersonAria', { name: person.name })}
                         className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -183,7 +197,7 @@ export function PersonPickerView({
                       onClick={() => onSelectPerson(person.id)}
                       className="flex items-center gap-1.5 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] group-hover:text-ks-accent-fg"
                     >
-                      <span>Відкрити простір</span>
+                      <span>{t('personPicker.openWorkspace')}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform duration-[170ms] group-hover:translate-x-0.5" />
                     </button>
                   </div>
@@ -200,7 +214,7 @@ export function PersonPickerView({
               <div className="flex h-10 w-10 items-center justify-center rounded-[6px] border border-ks-border bg-ks-surface-2 text-ks-accent-fg">
                 <Plus className="h-5 w-5" />
               </div>
-              <span className="text-[13px] font-medium">Додати нову людину</span>
+              <span className="text-[13px] font-medium">{t('personPicker.addNewPersonCard')}</span>
             </button>
           </div>
         )}

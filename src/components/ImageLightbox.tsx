@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ExternalLink, Pencil, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 import type { ItemImage } from '../types/models';
 import { parseTextWithUrls } from '../utils/url';
 
@@ -21,6 +22,7 @@ export function ImageLightbox({
   onClose,
   onEditItem,
 }: ImageLightboxProps) {
+  const { t } = useI18n();
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
 
   useEffect(() => {
@@ -63,7 +65,11 @@ export function ImageLightbox({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={itemTitle ? `Перегляд зображення: ${itemTitle}` : 'Перегляд зображення'}
+      aria-label={
+        itemTitle
+          ? t('lightbox.dialogTitleWithName', { title: itemTitle })
+          : t('lightbox.dialogTitleDefault')
+      }
       className="fixed inset-0 z-[960] flex flex-col items-center justify-center bg-black/85 p-4 backdrop-blur-[3px] md:p-8"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -96,13 +102,13 @@ export function ImageLightbox({
                 className="flex h-7 items-center gap-1.5 rounded-[5px] border border-ks-border bg-ks-surface px-2.5 text-[12px] font-medium text-ks-text-2 transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text"
               >
                 <Pencil className="h-3 w-3 text-ks-accent-fg" />
-                <span>Редагувати запис</span>
+                <span>{t('lightbox.editItem')}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрити перегляд (Esc)"
+              aria-label={t('lightbox.closeAria')}
               className="flex h-7 w-7 items-center justify-center rounded-[5px] border border-ks-border bg-ks-surface text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3 hover:text-ks-text"
             >
               <X className="h-4 w-4" />
@@ -116,7 +122,7 @@ export function ImageLightbox({
             <button
               type="button"
               onClick={goPrev}
-              aria-label="Попереднє зображення"
+              aria-label={t('lightbox.prevImageAria')}
               className="absolute left-3 z-10 flex h-9 w-9 items-center justify-center rounded-[6px] border border-ks-border bg-ks-surface/90 text-ks-text transition-colors duration-[170ms] hover:border-ks-accent hover:text-ks-accent-fg"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -125,7 +131,7 @@ export function ImageLightbox({
 
           <img
             src={activeImage.dataUrl}
-            alt={activeImage.description || itemTitle || 'Зображення'}
+            alt={activeImage.description || itemTitle || t('lightbox.defaultAlt')}
             referrerPolicy="no-referrer"
             className="max-h-[62vh] max-w-full rounded-[4px] object-contain"
           />
@@ -134,7 +140,7 @@ export function ImageLightbox({
             <button
               type="button"
               onClick={goNext}
-              aria-label="Наступне зображення"
+              aria-label={t('lightbox.nextImageAria')}
               className="absolute right-3 z-10 flex h-9 w-9 items-center justify-center rounded-[6px] border border-ks-border bg-ks-surface/90 text-ks-text transition-colors duration-[170ms] hover:border-ks-accent hover:text-ks-accent-fg"
             >
               <ChevronRight className="h-5 w-5" />
@@ -164,7 +170,7 @@ export function ImageLightbox({
               )}
             </p>
           ) : (
-            <p className="text-[12px] text-ks-subtle">Опис до цього зображення не додано.</p>
+            <p className="text-[12px] text-ks-subtle">{t('lightbox.noDescription')}</p>
           )}
 
           {/* Multi-image Thumbnail Strip */}
@@ -177,7 +183,7 @@ export function ImageLightbox({
                     key={img.id}
                     type="button"
                     onClick={() => setCurrentIndex(idx)}
-                    aria-label={`Зображення ${idx + 1}`}
+                    aria-label={t('lightbox.imageIndexAria', { index: idx + 1 })}
                     className={`h-11 w-14 shrink-0 overflow-hidden rounded-[4px] border transition-colors duration-[170ms] ${
                       isSelected
                         ? 'border-ks-accent ring-1 ring-ks-accent/50'

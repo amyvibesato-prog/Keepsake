@@ -387,6 +387,7 @@ export class FileSystemAdapter implements StorageAdapter {
       ...DEFAULT_SETTINGS,
       ...vault.settings,
       themeMode: vault.settings?.themeMode === 'light' ? 'light' : 'dark',
+      language: vault.settings?.language === 'en' ? 'en' : 'uk',
       accentColor:
         typeof vault.settings?.accentColor === 'string' && vault.settings.accentColor.trim()
           ? vault.settings.accentColor.trim()

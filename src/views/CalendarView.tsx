@@ -9,15 +9,16 @@ import {
 } from 'lucide-react';
 import { useMemo } from 'react';
 import { CalendarDateInspector } from '../components/CalendarDateInspector';
+import { useI18n } from '../i18n/useI18n';
 import type { CalendarEvent, Item, ItemImage, Person, Tag } from '../types/models';
 import {
-  formatBirthdayUk,
-  formatDaysRemainingUk,
+  formatBirthday,
+  formatDaysRemaining,
   getDaysUntilBirthday,
+  getMonthsNominative,
+  getWeekdaysShort,
   parseIsoDate,
   todayIsoDate,
-  UK_MONTHS_NOMINATIVE,
-  UK_WEEKDAYS_SHORT,
 } from '../utils/date';
 import {
   buildMonthGrid,
@@ -62,16 +63,18 @@ export function CalendarView({
   onCreateEvent,
   onOpenLightbox,
 }: CalendarViewProps) {
+  const { language, t } = useI18n();
+
   const cells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
 
   const eventsByDay = useMemo(
-    () => getEventsMapForGrid(cells, events, person),
-    [cells, events, person]
+    () => getEventsMapForGrid(cells, events, person, language),
+    [cells, events, person, language]
   );
 
   const selectedDayEvents = useMemo(
-    () => (selectedDate ? getEventsForDate(selectedDate, events, person) : []),
-    [selectedDate, events, person]
+    () => (selectedDate ? getEventsForDate(selectedDate, events, person, language) : []),
+    [selectedDate, events, person, language]
   );
 
   const handlePrevMonth = () => {
@@ -127,7 +130,9 @@ export function CalendarView({
   };
 
   const daysUntilBirthday = getDaysUntilBirthday(person.birthday);
-  const monthLabel = UK_MONTHS_NOMINATIVE[viewMonth] ?? '';
+  const monthsNominative = getMonthsNominative(language);
+  const weekdaysShort = getWeekdaysShort(language);
+  const monthLabel = monthsNominative[viewMonth] ?? '';
 
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden bg-ks-bg">
@@ -144,7 +149,7 @@ export function CalendarView({
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                aria-label="Попередній місяць"
+                aria-label={t('calendar.prevMonthAria')}
                 className="flex h-7 w-7 items-center justify-center rounded-[6px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -154,12 +159,12 @@ export function CalendarView({
                 onClick={handleGoToday}
                 className="h-7 whitespace-nowrap rounded-[6px] px-2.5 text-[12px] font-medium text-ks-text-2 transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
               >
-                Сьогодні
+                {t('common.today')}
               </button>
               <button
                 type="button"
                 onClick={handleNextMonth}
-                aria-label="Наступний місяць"
+                aria-label={t('calendar.nextMonthAria')}
                 className="flex h-7 w-7 items-center justify-center rounded-[6px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -173,7 +178,7 @@ export function CalendarView({
             className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-ks-accent px-3.5 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
           >
             <Plus className="h-4 w-4" />
-            <span>Подія</span>
+            <span>{t('calendar.addEvent')}</span>
           </button>
         </div>
 
@@ -188,10 +193,10 @@ export function CalendarView({
                     : 'text-ks-subtle'
                 }`}
               />
-              <span>Найближчі події та нагадування</span>
+              <span>{t('calendar.upcomingTitle')}</span>
               {!remindersEnabled && (
                 <span className="text-[11px] font-normal text-ks-subtle">
-                  · нагадування вимкнено у налаштуваннях
+                  {t('calendar.remindersDisabledNote')}
                 </span>
               )}
             </div>
@@ -203,10 +208,14 @@ export function CalendarView({
                 className="inline-flex items-center gap-1.5 text-[11px] text-ks-muted transition-colors duration-[170ms] hover:text-ks-accent-fg"
               >
                 <Cake className="h-3.5 w-3.5 text-ks-accent-fg" />
-                <span>День народження: {formatBirthdayUk(person.birthday)}</span>
+                <span>
+                  {t('calendar.birthdayLabel', {
+                    date: formatBirthday(person.birthday, false, language),
+                  })}
+                </span>
                 {daysUntilBirthday !== null && (
                   <span className="font-mono tabular-nums text-ks-subtle">
-                    · {formatDaysRemainingUk(daysUntilBirthday)}
+                    · {formatDaysRemaining(daysUntilBirthday, language)}
                   </span>
                 )}
               </button>
@@ -240,7 +249,7 @@ export function CalendarView({
                             : 'text-ks-accent-fg'
                       }`}
                     >
-                      {formatDaysRemainingUk(rem.daysUntil)}
+                      {formatDaysRemaining(rem.daysUntil, language)}
                     </span>
                     <span className="text-ks-faint" aria-hidden="true">
                       •
@@ -260,8 +269,7 @@ export function CalendarView({
             </div>
           ) : (
             <p className="mt-1.5 text-[12px] text-ks-subtle">
-              У найближчі 7 днів активних нагадувань немає. Натисніть на будь-який день, щоб
-              запланувати подію.
+              {t('calendar.noUpcomingReminders')}
             </p>
           )}
         </div>
@@ -270,7 +278,7 @@ export function CalendarView({
         <div className="mt-4 flex min-h-[510px] flex-1 flex-col">
           {/* Weekday headers */}
           <div className="mb-2 grid grid-cols-7 gap-2 px-0.5">
-            {UK_WEEKDAYS_SHORT.map((dayName, idx) => (
+            {weekdaysShort.map((dayName, idx) => (
               <div
                 key={dayName}
                 className={`text-center text-[12px] font-medium ${
@@ -327,13 +335,13 @@ export function CalendarView({
                       {hasBirthday && (
                         <Cake
                           className="h-3.5 w-3.5 text-ks-accent-fg"
-                          aria-label="День народження"
+                          aria-label={t('calendar.birthdayAria')}
                         />
                       )}
                       {hasHighImportance && (
                         <Star
                           className="h-3.5 w-3.5 fill-amber-400 text-amber-600 dark:text-amber-400"
-                          aria-label="Важлива подія"
+                          aria-label={t('calendar.importantEventAria')}
                         />
                       )}
                     </div>
@@ -371,7 +379,7 @@ export function CalendarView({
 
                       {overflowCount > 0 && (
                         <span className="px-1 font-mono text-[10px] tabular-nums text-ks-muted">
-                          +{overflowCount} ще
+                          {t('common.moreCount', { count: overflowCount })}
                         </span>
                       )}
                     </div>

@@ -11,9 +11,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ItemInput, TagInput } from '../hooks/useKeepsakeStore';
+import { useI18n } from '../i18n/useI18n';
 import {
   TAG_COLOR_PALETTE,
   type Category,
@@ -22,7 +23,7 @@ import {
   type ItemLink,
   type Tag,
 } from '../types/models';
-import { formatShortDateUk, todayIsoDate } from '../utils/date';
+import { formatShortDate, todayIsoDate } from '../utils/date';
 import { generateId } from '../utils/id';
 import { fileToDataUrl } from '../utils/image';
 import { getDisplayHost, normalizeExternalUrl } from '../utils/url';
@@ -59,6 +60,7 @@ export function ItemModal({
   onOpenLightbox,
   onNotify,
 }: ItemModalProps) {
+  const { language, t } = useI18n();
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [note, setNote] = useState('');
@@ -89,7 +91,7 @@ export function ItemModal({
   const titleInputRef = useRef<HTMLInputElement | null>(null);
 
   const categoryOptions: SelectOption[] = useMemo(() => {
-    const options: SelectOption[] = [{ value: '', label: 'Без категорії' }];
+    const options: SelectOption[] = [{ value: '', label: t('itemModal.uncategorized') }];
     const topLevel = categories.filter((c) => c.parentId === null);
 
     for (const parent of topLevel) {
@@ -108,7 +110,7 @@ export function ItemModal({
       }
     }
     return options;
-  }, [categories]);
+  }, [categories, t]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -153,7 +155,7 @@ export function ItemModal({
 
   // Prune any selected tag IDs that were deleted while the modal stayed open
   useEffect(() => {
-    const validIds = new Set(tags.map((t) => t.id));
+    const validIds = new Set(tags.map((tag) => tag.id));
     setSelectedTagIds((prev) => prev.filter((id) => validIds.has(id)));
   }, [tags]);
 
@@ -170,44 +172,47 @@ export function ItemModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, isLightboxOpen, onClose]);
 
-  const appendImageFiles = async (files: File[], fromClipboard = false) => {
-    const imageFiles = files.filter((f) => f.type.startsWith('image/'));
-    if (imageFiles.length === 0) {
-      if (!fromClipboard) {
-        onNotify?.('Оберіть файл зображення (PNG, JPG, WebP або SVG).', 'error');
+  const appendImageFiles = useCallback(
+    async (files: File[], fromClipboard = false) => {
+      const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+      if (imageFiles.length === 0) {
+        if (!fromClipboard) {
+          onNotify?.(t('itemModal.invalidImageFile'), 'error');
+        }
+        return;
       }
-      return;
-    }
 
-    const added: ItemImage[] = [];
-    for (const file of imageFiles) {
-      try {
-        const dataUrl = await fileToDataUrl(file);
-        added.push({
-          id: generateId('img'),
-          dataUrl,
-          description: '',
-        });
-      } catch (err) {
-        onNotify?.(
-          err instanceof Error ? err.message : 'Не вдалося обробити зображення.',
-          'error'
-        );
+      const added: ItemImage[] = [];
+      for (const file of imageFiles) {
+        try {
+          const dataUrl = await fileToDataUrl(file, language);
+          added.push({
+            id: generateId('img'),
+            dataUrl,
+            description: '',
+          });
+        } catch (err) {
+          onNotify?.(
+            err instanceof Error ? err.message : t('itemModal.imageProcessError'),
+            'error'
+          );
+        }
       }
-    }
 
-    if (added.length > 0) {
-      setImages((prev) => [...prev, ...added]);
-      if (fromClipboard) {
-        onNotify?.(
-          added.length === 1
-            ? 'Зображення вставлено з буфера обміну'
-            : `Вставлено зображень: ${added.length}`,
-          'success'
-        );
+      if (added.length > 0) {
+        setImages((prev) => [...prev, ...added]);
+        if (fromClipboard) {
+          onNotify?.(
+            added.length === 1
+              ? t('itemModal.pastedSingle')
+              : t('itemModal.pastedMultiple', { count: added.length }),
+            'success'
+          );
+        }
       }
-    }
-  };
+    },
+    [language, onNotify, t]
+  );
 
   // Ctrl+V clipboard image paste listener active while ItemModal is open
   useEffect(() => {
@@ -234,7 +239,7 @@ export function ItemModal({
 
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [isOpen]);
+  }, [isOpen, appendImageFiles]);
 
   if (!isOpen) return null;
 
@@ -277,7 +282,7 @@ export function ItemModal({
   const handleAddLink = () => {
     const normalized = normalizeExternalUrl(newLinkUrl);
     if (!normalized) {
-      onNotify?.('Введіть коректне посилання (наприклад, https://example.com)', 'error');
+      onNotify?.(t('itemModal.invalidLinkError'), 'error');
       return;
     }
     setLinks((prev) => [
@@ -393,18 +398,20 @@ export function ItemModal({
         <div className="flex items-center justify-between border-b border-ks-border px-5 py-3.5">
           <div>
             <h2 id="item-modal-title" className="text-[15px] font-semibold text-ks-text">
-              {item ? 'Редагування запису' : 'Новий запис'}
+              {item ? t('itemModal.editTitle') : t('itemModal.newTitle')}
             </h2>
             {item && (
               <p className="mt-0.5 font-mono text-[11px] text-ks-subtle">
-                Оновлено {formatShortDateUk(item.updatedAt)}
+                {t('itemModal.updatedAt', {
+                  date: formatShortDate(item.updatedAt, language),
+                })}
               </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={t('common.close')}
             className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
           >
             <X className="h-4 w-4" />
@@ -420,7 +427,7 @@ export function ItemModal({
                   htmlFor="item-title-input"
                   className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                 >
-                  Назва <span className="text-ks-accent-fg">*</span>
+                  {t('itemModal.titleLabel')} <span className="text-ks-accent-fg">*</span>
                 </label>
                 <input
                   ref={titleInputRef}
@@ -429,7 +436,7 @@ export function ItemModal({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Наприклад, Керамічна чашка або Флет-вайт"
+                  placeholder={t('itemModal.titlePlaceholder')}
                   className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 text-[13px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                 />
               </div>
@@ -439,14 +446,14 @@ export function ItemModal({
                   htmlFor="item-category-select"
                   className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                 >
-                  Категорія / підкатегорія
+                  {t('itemModal.categoryLabel')}
                 </label>
                 <CustomSelect
                   id="item-category-select"
                   value={categoryId}
                   onChange={setCategoryId}
                   options={categoryOptions}
-                  placeholder="Оберіть категорію"
+                  placeholder={t('itemModal.categoryPlaceholder')}
                 />
               </div>
             </div>
@@ -458,14 +465,14 @@ export function ItemModal({
                   htmlFor="item-price-input"
                   className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                 >
-                  Орієнтовна ціна
+                  {t('itemModal.priceLabel')}
                 </label>
                 <input
                   id="item-price-input"
                   type="text"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  placeholder="Напр. 1 450 ₴"
+                  placeholder={t('itemModal.pricePlaceholder')}
                   className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 font-mono text-[12px] text-ks-text placeholder:font-sans placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                 />
               </div>
@@ -475,7 +482,7 @@ export function ItemModal({
                   htmlFor="item-date-input"
                   className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                 >
-                  Дата згадки
+                  {t('itemModal.mentionedDateLabel')}
                 </label>
                 <input
                   id="item-date-input"
@@ -498,7 +505,7 @@ export function ItemModal({
                   }`}
                 >
                   <Check className={`h-3.5 w-3.5 ${isOwned ? 'opacity-100' : 'opacity-40'}`} />
-                  <span className="whitespace-nowrap">Вже є / Подаровано</span>
+                  <span className="whitespace-nowrap">{t('itemModal.ownedButton')}</span>
                 </button>
               </div>
             </div>
@@ -507,11 +514,11 @@ export function ItemModal({
             <div className="rounded-[6px] border border-ks-border bg-ks-chrome p-3.5">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <span className="text-[12px] font-medium text-ks-muted">
-                  Реакція та актуальність
+                  {t('itemModal.reactionHeading')}
                 </span>
                 {isTaboo && (
                   <span className="text-[11px] font-medium text-rose-400">
-                    Позначено як табу — позитивні оцінки вимкнено
+                    {t('itemModal.tabooHint')}
                   </span>
                 )}
               </div>
@@ -519,17 +526,18 @@ export function ItemModal({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {/* ❤️ Love level 0..5 */}
                 <div className="flex items-center justify-between gap-2 rounded-[6px] border border-ks-border bg-ks-surface px-3 py-2">
-                  <span className="text-[12px] text-ks-text-2">Подобається</span>
+                  <span className="text-[12px] text-ks-text-2">{t('itemModal.loveLabel')}</span>
                   <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((lvl) => {
                       const active = !isTaboo && loveLevel >= lvl;
+                      const label = t('itemModal.loveAria', { level: lvl });
                       return (
                         <button
                           key={lvl}
                           type="button"
                           onClick={() => handleSetLove(lvl)}
-                          title={`Подобається: ${lvl} з 5`}
-                          aria-label={`Подобається ${lvl} з 5`}
+                          title={label}
+                          aria-label={label}
                           className={`flex h-6 w-6 items-center justify-center rounded-[4px] text-[14px] transition-all duration-[140ms] hover:bg-ks-surface-3 ${
                             active ? 'scale-105 opacity-100' : 'grayscale opacity-30 hover:opacity-65'
                           }`}
@@ -546,17 +554,18 @@ export function ItemModal({
 
                 {/* 🔥 Fire level 0..5 */}
                 <div className="flex items-center justify-between gap-2 rounded-[6px] border border-ks-border bg-ks-surface px-3 py-2">
-                  <span className="text-[12px] text-ks-text-2">Актуальність</span>
+                  <span className="text-[12px] text-ks-text-2">{t('itemModal.fireLabel')}</span>
                   <div className="flex items-center gap-0.5">
                     {[1, 2, 3, 4, 5].map((lvl) => {
                       const active = !isTaboo && fireLevel >= lvl;
+                      const label = t('itemModal.fireAria', { level: lvl });
                       return (
                         <button
                           key={lvl}
                           type="button"
                           onClick={() => handleSetFire(lvl)}
-                          title={`Актуальність: ${lvl} з 5`}
-                          aria-label={`Актуальність ${lvl} з 5`}
+                          title={label}
+                          aria-label={label}
                           className={`flex h-6 w-6 items-center justify-center rounded-[4px] text-[14px] transition-all duration-[140ms] hover:bg-ks-surface-3 ${
                             active ? 'scale-105 opacity-100' : 'grayscale opacity-30 hover:opacity-65'
                           }`}
@@ -585,7 +594,7 @@ export function ItemModal({
                   }`}
                 >
                   <span>🤍</span>
-                  <span>На подумати</span>
+                  <span>{t('itemModal.maybeButton')}</span>
                 </button>
 
                 <button
@@ -599,7 +608,7 @@ export function ItemModal({
                   }`}
                 >
                   <span>💔</span>
-                  <span>Табу / Не любить</span>
+                  <span>{t('itemModal.tabooButton')}</span>
                 </button>
               </div>
             </div>
@@ -609,7 +618,7 @@ export function ItemModal({
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[12px] font-medium text-ks-muted">
                   <TagIcon className="h-3.5 w-3.5" />
-                  <span>Теги</span>
+                  <span>{t('itemModal.tagsLabel')}</span>
                 </span>
                 <button
                   type="button"
@@ -617,7 +626,7 @@ export function ItemModal({
                   className="flex h-6 items-center gap-1 rounded-[4px] border border-ks-border bg-ks-surface-2 px-2 text-[11px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
                 >
                   <Plus className="h-3 w-3 text-ks-accent-fg" />
-                  <span>Новий тег</span>
+                  <span>{t('itemModal.newTag')}</span>
                 </button>
               </div>
 
@@ -634,7 +643,7 @@ export function ItemModal({
                           void handleCreateTag();
                         }
                       }}
-                      placeholder="Назва тегу (напр. На ДН, Затишок)"
+                      placeholder={t('itemModal.newTagPlaceholder')}
                       className="h-8 flex-1 rounded-[5px] border border-ks-border bg-ks-surface px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                     />
                     <button
@@ -643,7 +652,7 @@ export function ItemModal({
                       onClick={() => void handleCreateTag()}
                       className="h-8 rounded-[5px] bg-ks-accent px-3 text-[12px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:opacity-40"
                     >
-                      Створити
+                      {t('common.create')}
                     </button>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -652,7 +661,7 @@ export function ItemModal({
                         key={hex}
                         type="button"
                         onClick={() => setNewTagColor(hex)}
-                        aria-label={`Обрати колір ${hex}`}
+                        aria-label={t('common.chooseColorAria', { hex })}
                         style={{ backgroundColor: hex }}
                         className={`h-5 w-5 rounded-[4px] transition-transform duration-[140ms] ${
                           newTagColor === hex
@@ -666,9 +675,7 @@ export function ItemModal({
               )}
 
               {tags.length === 0 ? (
-                <p className="text-[12px] text-ks-subtle">
-                  Тегів ще немає — натисніть «+ Новий тег», щоб створити перший кольоровий тег.
-                </p>
+                <p className="text-[12px] text-ks-subtle">{t('itemModal.noTagsHint')}</p>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {tags.map((tag) => {
@@ -700,8 +707,8 @@ export function ItemModal({
                           <button
                             type="button"
                             onClick={() => onRequestDeleteTag(tag)}
-                            title={`Видалити тег «${tag.name}»`}
-                            aria-label={`Видалити тег ${tag.name}`}
+                            title={t('itemModal.deleteTagTitle', { name: tag.name })}
+                            aria-label={t('itemModal.deleteTagAria', { name: tag.name })}
                             className="mr-1 flex h-5 w-5 items-center justify-center rounded-[3px] text-ks-subtle opacity-60 transition-colors duration-[140ms] hover:bg-red-500/20 hover:text-red-600 dark:hover:text-red-400 hover:opacity-100"
                           >
                             <X className="h-3 w-3" />
@@ -718,11 +725,11 @@ export function ItemModal({
             <div>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[12px] font-medium text-ks-muted">
-                  Зображення ({images.length})
+                  {t('itemModal.imagesHeading', { count: images.length })}
                 </span>
                 <span className="flex items-center gap-1 font-mono text-[11px] text-ks-subtle">
                   <ClipboardPaste className="h-3 w-3 text-ks-accent-fg" />
-                  <span>Ctrl+V — вставити з буфера</span>
+                  <span>{t('itemModal.pasteHint')}</span>
                 </span>
               </div>
 
@@ -746,12 +753,15 @@ export function ItemModal({
                       <button
                         type="button"
                         onClick={() => onOpenLightbox(images, idx, title || item?.title)}
-                        title="Відкрити у повному розмірі"
+                        title={t('itemModal.openFullSizeTitle')}
                         className="group/thumb relative h-20 w-24 shrink-0 overflow-hidden rounded-[4px] border border-ks-border bg-ks-surface"
                       >
                         <img
                           src={img.dataUrl}
-                          alt={img.description || `Фото ${idx + 1}`}
+                          alt={
+                            img.description ||
+                            t('lightbox.imageIndexAria', { index: idx + 1 })
+                          }
                           referrerPolicy="no-referrer"
                           className="h-full w-full object-cover"
                         />
@@ -760,7 +770,7 @@ export function ItemModal({
                         </span>
                         {idx === 0 && (
                           <span className="absolute left-1 top-1 rounded-[3px] bg-ks-badge-bg px-1 py-0.5 font-mono text-[9px] text-ks-accent-fg">
-                            Обкл.
+                            {t('itemModal.coverBadge')}
                           </span>
                         )}
                       </button>
@@ -770,12 +780,15 @@ export function ItemModal({
                           rows={2}
                           value={img.description ?? ''}
                           onChange={(e) => updateImageDescription(img.id, e.target.value)}
-                          placeholder="Опис до фото (посилання https://... стануть клікабельними у перегляді)"
+                          placeholder={t('itemModal.imageDescriptionPlaceholder')}
                           className="w-full resize-none rounded-[5px] border border-ks-border bg-ks-surface px-2.5 py-1.5 text-[12px] leading-snug text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                         />
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-[10px] text-ks-subtle">
-                            Фото {idx + 1} з {images.length}
+                            {t('dateDetail.photoIndex', {
+                              index: idx + 1,
+                              total: images.length,
+                            })}
                           </span>
                           <div className="flex items-center gap-1">
                             {idx > 0 && (
@@ -785,14 +798,14 @@ export function ItemModal({
                                 className="flex h-6 items-center gap-1 rounded-[4px] border border-ks-border bg-ks-surface-2 px-2 text-[11px] text-ks-muted transition-colors duration-[140ms] hover:border-ks-border-strong hover:text-ks-text"
                               >
                                 <Star className="h-3 w-3 text-ks-accent-fg" />
-                                <span>Зробити обкладинкою</span>
+                                <span>{t('itemModal.makeCover')}</span>
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => removeImage(img.id)}
-                              title="Видалити фото"
-                              aria-label="Видалити фото"
+                              title={t('itemModal.deletePhotoTitle')}
+                              aria-label={t('itemModal.deletePhotoTitle')}
                               className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border bg-ks-surface-2 text-ks-muted transition-colors duration-[140ms] hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -833,8 +846,8 @@ export function ItemModal({
                 <ImagePlus className="h-5 w-5 text-ks-accent-fg" />
                 <div className="text-[12px] font-medium">
                   {images.length > 0
-                    ? 'Додати ще зображення (клік, перетягування або Ctrl+V)'
-                    : 'Додайте фото: клікніть, перетягніть або натисніть Ctrl+V'}
+                    ? t('itemModal.dropzoneAddMore')
+                    : t('itemModal.dropzoneEmpty')}
                 </div>
               </div>
             </div>
@@ -843,7 +856,7 @@ export function ItemModal({
             <div>
               <span className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-ks-muted">
                 <Link2 className="h-3.5 w-3.5" />
-                <span>Посилання ({links.length})</span>
+                <span>{t('itemModal.linksHeading', { count: links.length })}</span>
               </span>
 
               {links.length > 0 && (
@@ -872,7 +885,7 @@ export function ItemModal({
                       <button
                         type="button"
                         onClick={() => removeLink(lnk.id)}
-                        aria-label="Видалити посилання"
+                        aria-label={t('itemModal.deleteLinkAria')}
                         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-ks-subtle transition-colors duration-[140ms] hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -906,8 +919,8 @@ export function ItemModal({
                       handleAddLink();
                     }
                   }}
-                  placeholder="Підпис (необов’язково)"
-                  className="h-8 sm:w-44 rounded-[6px] border border-ks-border bg-ks-chrome px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
+                  placeholder={t('itemModal.linkLabelPlaceholder')}
+                  className="h-8 rounded-[6px] border border-ks-border bg-ks-chrome px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none sm:w-44"
                 />
                 <button
                   type="button"
@@ -916,7 +929,7 @@ export function ItemModal({
                   className="flex h-8 shrink-0 items-center justify-center gap-1 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3 disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5 text-ks-accent-fg" />
-                  <span>Додати</span>
+                  <span>{t('common.add')}</span>
                 </button>
               </div>
             </div>
@@ -927,14 +940,14 @@ export function ItemModal({
                 htmlFor="item-note-input"
                 className="mb-1.5 block text-[12px] font-medium text-ks-muted"
               >
-                Нотатка
+                {t('itemModal.noteLabel')}
               </label>
               <textarea
                 id="item-note-input"
                 rows={3}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Де бачили, який відтінок чи розмір, важливий контекст..."
+                placeholder={t('itemModal.notePlaceholder')}
                 className="w-full resize-y rounded-[6px] border border-ks-border bg-ks-chrome px-3 py-2 text-[13px] leading-relaxed text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
               />
             </div>
@@ -950,10 +963,10 @@ export function ItemModal({
                     onClose();
                     onRequestDelete(item);
                   }}
-                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-transparent px-2.5 text-[12px] font-medium text-red-600 dark:text-red-400 transition-colors duration-[170ms] hover:border-red-500/30 hover:bg-red-500/10"
+                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-transparent px-2.5 text-[12px] font-medium text-red-600 transition-colors duration-[170ms] hover:border-red-500/30 hover:bg-red-500/10 dark:text-red-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Видалити запис</span>
+                  <span>{t('itemModal.deleteItem')}</span>
                 </button>
               )}
             </div>
@@ -964,14 +977,14 @@ export function ItemModal({
                 onClick={onClose}
                 className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
               >
-                Скасувати
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={!title.trim() || isSaving}
                 className="h-8 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {item ? 'Зберегти зміни' : 'Додати запис'}
+                {item ? t('common.saveChanges') : t('itemModal.addItem')}
               </button>
             </div>
           </div>

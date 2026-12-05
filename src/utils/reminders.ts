@@ -1,3 +1,5 @@
+import type { AppLanguage } from '../i18n/types';
+import { translate } from '../i18n/useI18n';
 import {
   DEFAULT_REMINDER_DAYS,
   type CalendarEvent,
@@ -40,10 +42,6 @@ function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
 
-/**
- * Resolves a yearly recurring month/day into a specific year,
- * clamping Feb 29 to Feb 28 on non-leap years.
- */
 function resolveYearlyDateForYear(month: number, day: number, targetYear: number): string {
   const safeDay = month === 2 && day === 29 && !isLeapYear(targetYear) ? 28 : day;
   return toIsoDate(targetYear, month, safeDay);
@@ -65,7 +63,8 @@ function matchesYearlyDate(
 
 function buildVirtualBirthdayEvent(
   person: Person,
-  occurrenceDate: string
+  occurrenceDate: string,
+  lang: AppLanguage = 'uk'
 ): CalendarDisplayEvent | null {
   if (!person.birthday) return null;
   return {
@@ -75,8 +74,8 @@ function buildVirtualBirthdayEvent(
     isBirthday: true,
     date: person.birthday,
     occurrenceDate,
-    title: 'День народження',
-    description: `Щорічна дата народження з профілю «${person.name}». Відкрийте подію, щоб прив’язати ідеї подарунків, локацію або спогади.`,
+    title: translate(lang, 'reminders.virtualBirthdayTitle'),
+    description: translate(lang, 'reminders.virtualBirthdayDesc', { name: person.name }),
     importance: 5,
     repeatYearly: true,
     reminderDays: [...DEFAULT_REMINDER_DAYS, 0],
@@ -110,22 +109,23 @@ function toDisplayEvent(
   };
 }
 
-function sortDisplayEvents(list: CalendarDisplayEvent[]): CalendarDisplayEvent[] {
+function sortDisplayEvents(
+  list: CalendarDisplayEvent[],
+  lang: AppLanguage = 'uk'
+): CalendarDisplayEvent[] {
+  const locale = lang === 'en' ? 'en' : 'uk';
   return [...list].sort((a, b) => {
     if (a.isBirthday !== b.isBirthday) return a.isBirthday ? -1 : 1;
     if (b.importance !== a.importance) return b.importance - a.importance;
-    return a.title.localeCompare(b.title, 'uk');
+    return a.title.localeCompare(b.title, locale);
   });
 }
 
-/**
- * Returns all events occurring on a concrete ISO date (YYYY-MM-DD),
- * including yearly recurring events and the person's auto-surfaced birthday.
- */
 export function getEventsForDate(
   isoDate: string,
   events: CalendarEvent[],
-  person: Person | null
+  person: Person | null,
+  lang: AppLanguage = 'uk'
 ): CalendarDisplayEvent[] {
   const target = parseIsoDate(isoDate);
   if (!target) return [];
@@ -154,17 +154,14 @@ export function getEventsForDate(
 
   if (person?.birthday && !hasLinkedBirthday) {
     if (matchesYearlyDate(person.birthday, target.year, target.month, target.day)) {
-      const virtualBirthday = buildVirtualBirthdayEvent(person, isoDate);
+      const virtualBirthday = buildVirtualBirthdayEvent(person, isoDate, lang);
       if (virtualBirthday) result.push(virtualBirthday);
     }
   }
 
-  return sortDisplayEvents(result);
+  return sortDisplayEvents(result, lang);
 }
 
-/**
- * Builds a 42-day (6x7, Mon-Sun) calendar month grid starting from Monday.
- */
 export interface CalendarGridCell {
   isoDate: string;
   year: number;
@@ -211,11 +208,12 @@ export function buildMonthGrid(year: number, monthZeroBased: number): CalendarGr
 export function getEventsMapForGrid(
   cells: CalendarGridCell[],
   events: CalendarEvent[],
-  person: Person | null
+  person: Person | null,
+  lang: AppLanguage = 'uk'
 ): Map<string, CalendarDisplayEvent[]> {
   const map = new Map<string, CalendarDisplayEvent[]>();
   for (const cell of cells) {
-    const dayEvents = getEventsForDate(cell.isoDate, events, person);
+    const dayEvents = getEventsForDate(cell.isoDate, events, person, lang);
     if (dayEvents.length > 0) {
       map.set(cell.isoDate, dayEvents);
     }
@@ -223,9 +221,6 @@ export function getEventsMapForGrid(
   return map;
 }
 
-/**
- * Computes next occurrence (today or later) and days remaining for an event.
- */
 export function getNextOccurrence(
   sourceIsoDate: string,
   repeatYearly: boolean,
@@ -277,14 +272,11 @@ export function getNextOccurrence(
   return { occurrenceDate: nextYearIso, daysUntil: diff };
 }
 
-/**
- * Computes upcoming reminders across the active person's events and Person.birthday
- * within the next `maxDays` days (default 7).
- */
 export function computeUpcomingReminders(
   events: CalendarEvent[],
   person: Person | null,
-  maxDays = 7
+  maxDays = 7,
+  lang: AppLanguage = 'uk'
 ): UpcomingReminder[] {
   if (!person) return [];
 
@@ -301,12 +293,10 @@ export function computeUpcomingReminders(
     const next = getNextOccurrence(effectiveSource, effectiveRepeat);
     if (!next || next.daysUntil < 0 || next.daysUntil > maxDays) continue;
 
-    // Respect reminder thresholds if configured, or still include if any threshold >= daysUntil
     const maxThreshold =
       ev.reminderDays.length > 0 ? Math.max(...ev.reminderDays) : -1;
     const isWithinConfiguredReminder = maxThreshold >= next.daysUntil;
     if (!isWithinConfiguredReminder && ev.reminderDays.length === 0) {
-      // Event has reminders explicitly turned off; skip from reminder strip/badge
       continue;
     }
     if (!isWithinConfiguredReminder) continue;
@@ -322,7 +312,7 @@ export function computeUpcomingReminders(
   if (person.birthday && !hasLinkedBirthday) {
     const next = getNextOccurrence(person.birthday, true);
     if (next && next.daysUntil >= 0 && next.daysUntil <= maxDays) {
-      const virtualBirthday = buildVirtualBirthdayEvent(person, next.occurrenceDate);
+      const virtualBirthday = buildVirtualBirthdayEvent(person, next.occurrenceDate, lang);
       if (virtualBirthday) {
         upcoming.push({
           event: virtualBirthday,
@@ -334,37 +324,49 @@ export function computeUpcomingReminders(
     }
   }
 
+  const locale = lang === 'en' ? 'en' : 'uk';
   return upcoming.sort((a, b) => {
     if (a.daysUntil !== b.daysUntil) return a.daysUntil - b.daysUntil;
     if (b.event.importance !== a.event.importance) {
       return b.event.importance - a.event.importance;
     }
-    return a.event.title.localeCompare(b.event.title, 'uk');
+    return a.event.title.localeCompare(b.event.title, locale);
   });
 }
 
-export function getImportanceLabelUk(stars: number): string {
+export function getImportanceLabel(stars: number, lang: AppLanguage = 'uk'): string {
   switch (stars) {
     case 1:
-      return 'Звичайна дата';
+      return translate(lang, 'reminders.importance1');
     case 2:
-      return 'Варто пам’ятати';
+      return translate(lang, 'reminders.importance2');
     case 3:
-      return 'Важлива подія';
+      return translate(lang, 'reminders.importance3');
     case 4:
-      return 'Дуже важлива дата';
+      return translate(lang, 'reminders.importance4');
     case 5:
-      return 'Особливий день';
+      return translate(lang, 'reminders.importance5');
     default:
-      return 'Важлива подія';
+      return translate(lang, 'reminders.importance3');
   }
 }
 
-export function getReminderChipLabelUk(days: number): string {
-  if (days === 0) return 'У день події';
+export function getImportanceLabelUk(stars: number): string {
+  return getImportanceLabel(stars, 'uk');
+}
+
+export function getReminderChipLabel(days: number, lang: AppLanguage = 'uk'): string {
+  if (days === 0) return translate(lang, 'reminders.chipOnDay');
+  if (lang === 'en') {
+    return days === 1 ? '1 day before' : `${days} days before`;
+  }
   if (days === 1) return 'За 1 день';
   if (days === 2) return 'За 2 дні';
   if (days === 3) return 'За 3 дні';
   if (days === 7) return 'За 7 днів';
-  return `За ${days} дн.`;
+  return translate(lang, 'reminders.chipDaysBefore', { days });
+}
+
+export function getReminderChipLabelUk(days: number): string {
+  return getReminderChipLabel(days, 'uk');
 }

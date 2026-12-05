@@ -8,6 +8,8 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import type { TranslationKey } from '../i18n/types';
+import { useI18n } from '../i18n/useI18n';
 import type { Category, Person, WorkspaceSection } from '../types/models';
 import { PersonAvatar } from './PersonAvatar';
 
@@ -28,12 +30,12 @@ interface SidebarProps {
 
 const NAV_ITEMS: {
   id: WorkspaceSection;
-  label: string;
+  labelKey: TranslationKey;
   icon: typeof LayoutGrid;
 }[] = [
-  { id: 'canvas', label: 'Полотно', icon: LayoutGrid },
-  { id: 'tops', label: 'Топи бажань', icon: Trophy },
-  { id: 'calendar', label: 'Календар', icon: Calendar },
+  { id: 'canvas', labelKey: 'sidebar.canvas', icon: LayoutGrid },
+  { id: 'tops', labelKey: 'sidebar.tops', icon: Trophy },
+  { id: 'calendar', labelKey: 'sidebar.calendar', icon: Calendar },
 ];
 
 export function Sidebar({
@@ -50,9 +52,11 @@ export function Sidebar({
   onSwitchPerson,
   onOpenSettings,
 }: SidebarProps) {
+  const { t } = useI18n();
+
   return (
     <aside
-      aria-label="Навігація робочого простору"
+      aria-label={t('sidebar.navAria')}
       className={`flex shrink-0 flex-col border-r border-ks-border bg-ks-chrome transition-[width] duration-[170ms] ${
         collapsed ? 'w-[58px]' : 'w-[228px]'
       }`}
@@ -67,7 +71,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onOpenPersonBio}
-            title="Переглянути швидкі факти про людину"
+            title={t('sidebar.openPersonBioTitle')}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[6px] px-1.5 py-1 text-left transition-colors duration-[170ms] hover:bg-ks-surface-2"
           >
             <PersonAvatar
@@ -83,7 +87,7 @@ export function Sidebar({
               <div className="truncate text-[11px] text-ks-subtle">
                 {person.quickInfo.length > 0
                   ? `${person.quickInfo[0].label}: ${person.quickInfo[0].value}`
-                  : 'Швидка довідка'}
+                  : t('sidebar.quickReference')}
               </div>
             </div>
           </button>
@@ -92,8 +96,14 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggleCollapse}
-          title={collapsed ? 'Розгорнути панель (Ctrl+B)' : 'Згорнути панель (Ctrl+B)'}
-          aria-label={collapsed ? 'Розгорнути панель' : 'Згорнути панель'}
+          title={
+            collapsed
+              ? t('sidebar.expandSidebarTitle')
+              : t('sidebar.collapseSidebarTitle')
+          }
+          aria-label={
+            collapsed ? t('sidebar.expandSidebarAria') : t('sidebar.collapseSidebarAria')
+          }
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-ks-border bg-ks-surface text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text"
         >
           {collapsed ? (
@@ -110,7 +120,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onOpenPersonBio}
-            title={`${person.name} — відкрити швидку довідку`}
+            title={t('sidebar.collapsedPersonTitle', { name: person.name })}
             className="rounded-[6px] p-0.5 transition-opacity duration-[170ms] hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ks-accent"
           >
             <PersonAvatar
@@ -127,6 +137,7 @@ export function Sidebar({
       <nav className="space-y-1 p-2">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
+          const label = t(item.labelKey);
           const isActive = activeSection === item.id;
           const showReminderBadge =
             item.id === 'calendar' && calendarReminderCount > 0;
@@ -138,8 +149,8 @@ export function Sidebar({
               title={
                 collapsed
                   ? showReminderBadge
-                    ? `${item.label} (${calendarReminderCount})`
-                    : item.label
+                    ? `${label} (${calendarReminderCount})`
+                    : label
                   : undefined
               }
               className={`relative flex h-9 w-full items-center rounded-[6px] border text-[13px] font-medium transition-colors duration-[170ms] ${
@@ -151,10 +162,12 @@ export function Sidebar({
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed && <span className="truncate whitespace-nowrap">{item.label}</span>}
+              {!collapsed && <span className="truncate whitespace-nowrap">{label}</span>}
               {showReminderBadge && !collapsed && (
                 <span
-                  aria-label={`Активних нагадувань: ${calendarReminderCount}`}
+                  aria-label={t('sidebar.activeRemindersAria', {
+                    count: calendarReminderCount,
+                  })}
                   className="ml-auto inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-ks-accent-soft px-1 font-mono text-[10px] font-semibold tabular-nums text-ks-accent-fg"
                 >
                   {calendarReminderCount > 9 ? '9+' : calendarReminderCount}
@@ -162,7 +175,9 @@ export function Sidebar({
               )}
               {showReminderBadge && collapsed && (
                 <span
-                  aria-label={`Активних нагадувань: ${calendarReminderCount}`}
+                  aria-label={t('sidebar.activeRemindersAria', {
+                    count: calendarReminderCount,
+                  })}
                   className="absolute top-1 right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ks-accent px-1 font-mono text-[9px] font-bold tabular-nums text-ks-accent-text"
                 >
                   {calendarReminderCount > 9 ? '9+' : calendarReminderCount}
@@ -177,11 +192,14 @@ export function Sidebar({
       <div className="mt-1 flex-1 overflow-y-auto border-t border-ks-border p-2">
         {!collapsed ? (
           <div className="mb-1.5 flex items-center justify-between px-2.5 pt-1 text-[11px] font-medium text-ks-subtle">
-            <span>Закріплені</span>
+            <span>{t('sidebar.pinnedHeading')}</span>
             <span className="font-mono tabular-nums">{pinnedCategories.length}</span>
           </div>
         ) : (
-          <div className="mb-1 flex justify-center py-1 text-ks-faint" title="Закріплені категорії">
+          <div
+            className="mb-1 flex justify-center py-1 text-ks-faint"
+            title={t('sidebar.pinnedCategoriesTitle')}
+          >
             <Pin className="h-3 w-3" />
           </div>
         )}
@@ -189,7 +207,7 @@ export function Sidebar({
         {pinnedCategories.length === 0 ? (
           !collapsed && (
             <div className="px-2.5 py-2 text-[12px] leading-relaxed text-ks-faint">
-              Закріпіть потрібні категорії для швидкого доступу.
+              {t('sidebar.pinnedEmpty')}
             </div>
           )
         ) : (
@@ -228,25 +246,29 @@ export function Sidebar({
         <button
           type="button"
           onClick={onSwitchPerson}
-          title={collapsed ? 'Змінити людину' : undefined}
+          title={collapsed ? t('sidebar.switchPerson') : undefined}
           className={`flex h-9 w-full items-center rounded-[6px] border border-transparent text-[13px] font-medium text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-2 hover:text-ks-text ${
             collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
           }`}
         >
           <Users className="h-4 w-4 shrink-0" />
-          {!collapsed && <span className="truncate whitespace-nowrap">Змінити людину</span>}
+          {!collapsed && (
+            <span className="truncate whitespace-nowrap">{t('sidebar.switchPerson')}</span>
+          )}
         </button>
 
         <button
           type="button"
           onClick={onOpenSettings}
-          title={collapsed ? 'Налаштування' : undefined}
+          title={collapsed ? t('sidebar.settings') : undefined}
           className={`flex h-9 w-full items-center rounded-[6px] border border-transparent text-[13px] font-medium text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-2 hover:text-ks-text ${
             collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
           }`}
         >
           <Settings className="h-4 w-4 shrink-0" />
-          {!collapsed && <span className="truncate whitespace-nowrap">Налаштування</span>}
+          {!collapsed && (
+            <span className="truncate whitespace-nowrap">{t('sidebar.settings')}</span>
+          )}
         </button>
       </div>
     </aside>

@@ -1,7 +1,8 @@
 import { Plus, Trash2, Upload, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PersonInput } from '../hooks/useKeepsakeStore';
+import { useI18n } from '../i18n/useI18n';
 import { AVATAR_PALETTE, type Person, type QuickInfoItem } from '../types/models';
 import { generateId } from '../utils/id';
 import { fileToDataUrl } from '../utils/image';
@@ -15,15 +16,6 @@ interface PersonModalProps {
   onError?: (msg: string) => void;
 }
 
-const QUICK_INFO_PRESETS = [
-  { label: 'Каблучка', placeholder: '16.5' },
-  { label: 'Одяг', placeholder: 'S / M' },
-  { label: 'Взуття', placeholder: '38' },
-  { label: 'Кава', placeholder: 'Флет-вайт' },
-  { label: 'Квіти', placeholder: 'Півонії' },
-  { label: 'Алергія', placeholder: 'Горіхи' },
-];
-
 export function PersonModal({
   isOpen,
   person,
@@ -31,6 +23,7 @@ export function PersonModal({
   onSave,
   onError,
 }: PersonModalProps) {
+  const { language, t } = useI18n();
   const [name, setName] = useState('');
   const [birthday, setBirthday] = useState('');
   const [avatarColor, setAvatarColor] = useState(AVATAR_PALETTE[0]);
@@ -41,6 +34,18 @@ export function PersonModal({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+
+  const quickInfoPresets = useMemo(
+    () => [
+      { label: t('personModal.presetRing') },
+      { label: t('personModal.presetClothing') },
+      { label: t('personModal.presetShoes') },
+      { label: t('personModal.presetCoffee') },
+      { label: t('personModal.presetFlowers') },
+      { label: t('personModal.presetAllergy') },
+    ],
+    [t]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -81,10 +86,10 @@ export function PersonModal({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = await fileToDataUrl(file, language);
       setAvatarImage(dataUrl);
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Не вдалося завантажити фото.');
+      onError?.(err instanceof Error ? err.message : t('personModal.photoLoadError'));
     } finally {
       e.target.value = '';
     }
@@ -139,12 +144,12 @@ export function PersonModal({
       >
         <div className="flex items-center justify-between border-b border-ks-border px-5 py-4">
           <h2 id="person-modal-title" className="text-[15px] font-semibold text-ks-text">
-            {person ? 'Редагувати профіль' : 'Нова людина'}
+            {person ? t('personModal.editTitle') : t('personModal.newTitle')}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрити"
+            aria-label={t('common.close')}
             className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
           >
             <X className="h-4 w-4" />
@@ -157,7 +162,7 @@ export function PersonModal({
             <div className="flex items-start gap-4">
               <div className="flex flex-col items-center gap-2">
                 <PersonAvatar
-                  name={name || 'Нова'}
+                  name={name || t('personModal.avatarFallbackName')}
                   color={avatarColor}
                   image={avatarImage}
                   size="lg"
@@ -176,13 +181,13 @@ export function PersonModal({
                     className="flex h-6 items-center gap-1 rounded-[4px] border border-ks-border bg-ks-surface-2 px-2 text-[11px] text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:text-ks-text"
                   >
                     <Upload className="h-3 w-3" />
-                    <span>Фото</span>
+                    <span>{t('personModal.photoButton')}</span>
                   </button>
                   {avatarImage && (
                     <button
                       type="button"
                       onClick={() => setAvatarImage(undefined)}
-                      title="Прибрати фото"
+                      title={t('personModal.removePhotoTitle')}
                       className="flex h-6 w-6 items-center justify-center rounded-[4px] border border-ks-border bg-ks-surface-2 text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400"
                     >
                       <X className="h-3 w-3" />
@@ -197,7 +202,7 @@ export function PersonModal({
                     htmlFor="person-name-input"
                     className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                   >
-                    Ім’я <span className="text-ks-accent-fg">*</span>
+                    {t('personModal.nameLabel')} <span className="text-ks-accent-fg">*</span>
                   </label>
                   <input
                     ref={nameInputRef}
@@ -206,7 +211,7 @@ export function PersonModal({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Наприклад, Олександр або Мама"
+                    placeholder={t('personModal.namePlaceholder')}
                     className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-chrome px-3 text-[13px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                   />
                 </div>
@@ -216,7 +221,7 @@ export function PersonModal({
                     htmlFor="person-birthday-input"
                     className="mb-1.5 block text-[12px] font-medium text-ks-muted"
                   >
-                    День народження (необов’язково)
+                    {t('personModal.birthdayLabel')}
                   </label>
                   <input
                     id="person-birthday-input"
@@ -232,7 +237,9 @@ export function PersonModal({
             {/* Avatar color swatches */}
             {!avatarImage && (
               <div>
-                <div className="mb-2 text-[12px] font-medium text-ks-muted">Колір аватара</div>
+                <div className="mb-2 text-[12px] font-medium text-ks-muted">
+                  {t('personModal.avatarColorLabel')}
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {AVATAR_PALETTE.map((hex) => {
                     const selected = avatarColor === hex;
@@ -241,7 +248,7 @@ export function PersonModal({
                         key={hex}
                         type="button"
                         onClick={() => setAvatarColor(hex)}
-                        aria-label={`Обрати колір ${hex}`}
+                        aria-label={t('common.chooseColorAria', { hex })}
                         style={{ backgroundColor: hex }}
                         className={`h-6 w-6 rounded-[4px] transition-transform duration-[170ms] ${
                           selected
@@ -259,7 +266,7 @@ export function PersonModal({
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[12px] font-medium text-ks-muted">
-                  Швидкі факти (розміри, алергії, кава, квіти)
+                  {t('personModal.quickFactsLabel')}
                 </span>
                 <button
                   type="button"
@@ -267,29 +274,34 @@ export function PersonModal({
                   className="flex h-6 items-center gap-1 rounded-[4px] border border-ks-border bg-ks-surface-2 px-2 text-[11px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
                 >
                   <Plus className="h-3 w-3 text-ks-accent-fg" />
-                  <span>Додати рядок</span>
+                  <span>{t('personModal.addRowButton')}</span>
                 </button>
               </div>
 
               {/* Quick preset buttons */}
               <div className="mb-2.5 flex flex-wrap gap-1.5">
-                {QUICK_INFO_PRESETS.filter(
-                  (preset) => !quickInfo.some((q) => q.label.toLowerCase() === preset.label.toLowerCase())
-                ).map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => addQuickInfoRow(preset.label)}
-                    className="rounded-[4px] border border-ks-border bg-ks-chrome px-2 py-1 text-[11px] text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:text-ks-text"
-                  >
-                    + {preset.label}
-                  </button>
-                ))}
+                {quickInfoPresets
+                  .filter(
+                    (preset) =>
+                      !quickInfo.some(
+                        (q) => q.label.toLowerCase() === preset.label.toLowerCase()
+                      )
+                  )
+                  .map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => addQuickInfoRow(preset.label)}
+                      className="rounded-[4px] border border-ks-border bg-ks-chrome px-2 py-1 text-[11px] text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:text-ks-text"
+                    >
+                      + {preset.label}
+                    </button>
+                  ))}
               </div>
 
               {quickInfo.length === 0 ? (
                 <div className="rounded-[6px] border border-dashed border-ks-border bg-ks-chrome/60 px-3 py-3 text-[12px] text-ks-subtle">
-                  Натисніть на швидку підказку вище або додайте власний факт, щоб тримати розміри та дрібниці під рукою.
+                  {t('personModal.quickFactsEmpty')}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -299,20 +311,20 @@ export function PersonModal({
                         type="text"
                         value={row.label}
                         onChange={(e) => updateQuickInfo(row.id, 'label', e.target.value)}
-                        placeholder="Параметр (напр. Каблучка)"
+                        placeholder={t('personModal.factKeyPlaceholder')}
                         className="h-8 w-[40%] rounded-[6px] border border-ks-border bg-ks-chrome px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                       />
                       <input
                         type="text"
                         value={row.value}
                         onChange={(e) => updateQuickInfo(row.id, 'value', e.target.value)}
-                        placeholder="Значення (напр. 16.5)"
+                        placeholder={t('personModal.factValuePlaceholder')}
                         className="h-8 flex-1 rounded-[6px] border border-ks-border bg-ks-chrome px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => removeQuickInfo(row.id)}
-                        aria-label="Видалити факт"
+                        aria-label={t('personModal.removeFactAria')}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-ks-border bg-ks-surface-2 text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -329,14 +341,14 @@ export function PersonModal({
                 htmlFor="person-bio-input"
                 className="mb-1.5 block text-[12px] font-medium text-ks-muted"
               >
-                Коротка нотатка про людину
+                {t('personModal.bioNoteLabel')}
               </label>
               <textarea
                 id="person-bio-input"
                 rows={3}
                 value={bioNote}
                 onChange={(e) => setBioNote(e.target.value)}
-                placeholder="Що цінує, що згадувала нещодавно, важливі деталі..."
+                placeholder={t('personModal.bioNotePlaceholder')}
                 className="w-full resize-none rounded-[6px] border border-ks-border bg-ks-chrome px-3 py-2 text-[13px] leading-relaxed text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
               />
             </div>
@@ -348,14 +360,14 @@ export function PersonModal({
               onClick={onClose}
               className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
             >
-              Скасувати
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={!name.trim() || isSaving}
               className="h-8 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {person ? 'Зберегти зміни' : 'Створити профіль'}
+              {person ? t('common.saveChanges') : t('personModal.createProfile')}
             </button>
           </div>
         </form>

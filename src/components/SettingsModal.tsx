@@ -3,6 +3,7 @@ import {
   BookmarkPlus,
   Check,
   Download,
+  Globe,
   HardDrive,
   Keyboard,
   Loader2,
@@ -14,9 +15,11 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { BrowserNotificationPermissionState } from '../hooks/useReminders';
+import type { AppLanguage, TranslationKey } from '../i18n/types';
+import { useI18n } from '../i18n/useI18n';
 import type { StorageAdapter } from '../storage/StorageAdapter';
 import type { AppSettings, ThemeMode, ViewMode } from '../types/models';
 import type { UpdaterState } from '../types/updater';
@@ -47,11 +50,13 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-const VIEW_MODE_OPTIONS: SelectOption[] = [
-  { value: 'card', label: 'Картка (зображення + назва)' },
-  { value: 'image-only', label: 'Тільки картинка' },
-  { value: 'title-only', label: 'Тільки назва (компактний список)' },
-];
+const ACCENT_PRESET_LABEL_KEYS: Record<string, TranslationKey> = {
+  preset_lime: 'accentPresets.lime',
+  preset_coral: 'accentPresets.coral',
+  preset_sky: 'accentPresets.sky',
+  preset_amber: 'accentPresets.amber',
+  preset_emerald: 'accentPresets.emerald',
+};
 
 export function SettingsModal({
   isOpen,
@@ -69,9 +74,19 @@ export function SettingsModal({
   onRequestResetDemo,
   onClose,
 }: SettingsModalProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
   const [hexInput, setHexInput] = useState(settings.accentColor);
   const [presetName, setPresetName] = useState('');
+
+  const viewModeOptions: SelectOption[] = useMemo(
+    () => [
+      { value: 'card', label: t('settings.viewCardOption') },
+      { value: 'image-only', label: t('settings.viewImageOnlyOption') },
+      { value: 'title-only', label: t('settings.viewTitleOnlyOption') },
+    ],
+    [t]
+  );
 
   useEffect(() => {
     setHexInput(settings.accentColor.toUpperCase());
@@ -124,6 +139,31 @@ export function SettingsModal({
     }
   };
 
+  const handleSelectLanguage = (lang: AppLanguage) => {
+    if (settings.language !== lang) {
+      void onUpdateSettings({ language: lang });
+    }
+  };
+
+  const storageLabel =
+    adapter.id === 'filesystem'
+      ? t('settings.storageFileSystemLabel')
+      : t('settings.storageIndexedDbLabel');
+
+  const storageDesc =
+    adapter.id === 'filesystem'
+      ? t('settings.storageFileSystemDesc')
+      : t('settings.storageIndexedDbDesc');
+
+  const displayReleaseNotes = updaterState.isWebFallback
+    ? t('settings.updaterWebReleaseNotes')
+    : updaterState.releaseNotes;
+
+  const displayUpdaterErrorOrNote =
+    updaterState.isWebFallback && updaterState.status === 'unsupported'
+      ? t('settings.updaterWebUnsupportedMessage')
+      : updaterState.errorMessage;
+
   return createPortal(
     <div
       className="fixed inset-0 z-[850] flex items-center justify-center bg-ks-overlay p-4 backdrop-blur-[2px]"
@@ -141,12 +181,12 @@ export function SettingsModal({
         <div className="shrink-0 border-b border-ks-border px-5 pt-4 pb-3">
           <div className="flex items-center justify-between gap-3">
             <h2 id="settings-modal-title" className="text-[15px] font-semibold text-ks-text">
-              Налаштування
+              {t('settings.title')}
             </h2>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Закрити"
+              aria-label={t('common.close')}
               className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
             >
               <X className="h-4 w-4" />
@@ -155,7 +195,7 @@ export function SettingsModal({
 
           <div
             role="tablist"
-            aria-label="Розділи налаштувань"
+            aria-label={t('settings.tabsAria')}
             className="mt-3 flex items-center gap-1 rounded-[6px] border border-ks-border bg-ks-chrome p-0.5"
           >
             <button
@@ -170,7 +210,7 @@ export function SettingsModal({
               }`}
             >
               <Palette className="h-3.5 w-3.5" />
-              <span className="whitespace-nowrap">Оформлення та тема</span>
+              <span className="whitespace-nowrap">{t('settings.tabAppearance')}</span>
             </button>
             <button
               type="button"
@@ -184,7 +224,7 @@ export function SettingsModal({
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span className="whitespace-nowrap">Загальні та система</span>
+              <span className="whitespace-nowrap">{t('settings.tabGeneral')}</span>
             </button>
           </div>
         </div>
@@ -193,18 +233,70 @@ export function SettingsModal({
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           {activeTab === 'appearance' ? (
             <>
-              {/* Theme Mode Toggle */}
+              {/* Interface Language Switcher */}
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[12px] font-medium text-ks-muted">Тема інтерфейсу</h3>
-                  <span className="text-[11px] text-ks-subtle">
-                    {settings.themeMode === 'dark' ? 'Темна палітра' : 'Світла палітра'}
+                  <h3 className="flex items-center gap-1.5 text-[12px] font-medium text-ks-muted">
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>{t('settings.languageHeading')}</span>
+                  </h3>
+                  <span className="font-mono text-[11px] uppercase text-ks-subtle">
+                    {settings.language}
                   </span>
                 </div>
 
                 <div
                   role="radiogroup"
-                  aria-label="Вибір теми інтерфейсу"
+                  aria-label={t('settings.languageAria')}
+                  className="grid grid-cols-2 gap-1 rounded-[6px] border border-ks-border bg-ks-chrome p-1"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.language === 'uk'}
+                    onClick={() => handleSelectLanguage('uk')}
+                    className={`flex h-8 items-center justify-center gap-2 rounded-[4px] border text-[12px] font-medium transition-colors duration-[170ms] ${
+                      settings.language === 'uk'
+                        ? 'border-ks-accent-border bg-ks-accent-soft text-ks-accent-fg'
+                        : 'border-transparent text-ks-muted hover:bg-ks-surface-2 hover:text-ks-text'
+                    }`}
+                  >
+                    <span>{t('settings.languageUk')}</span>
+                    {settings.language === 'uk' && <Check className="h-3.5 w-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.language === 'en'}
+                    onClick={() => handleSelectLanguage('en')}
+                    className={`flex h-8 items-center justify-center gap-2 rounded-[4px] border text-[12px] font-medium transition-colors duration-[170ms] ${
+                      settings.language === 'en'
+                        ? 'border-ks-accent-border bg-ks-accent-soft text-ks-accent-fg'
+                        : 'border-transparent text-ks-muted hover:bg-ks-surface-2 hover:text-ks-text'
+                    }`}
+                  >
+                    <span>{t('settings.languageEn')}</span>
+                    {settings.language === 'en' && <Check className="h-3.5 w-3.5" />}
+                  </button>
+                </div>
+              </section>
+
+              {/* Theme Mode Toggle */}
+              <section className="space-y-2.5 border-t border-ks-border pt-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[12px] font-medium text-ks-muted">
+                    {t('settings.themeHeading')}
+                  </h3>
+                  <span className="text-[11px] text-ks-subtle">
+                    {settings.themeMode === 'dark'
+                      ? t('settings.darkPaletteLabel')
+                      : t('settings.lightPaletteLabel')}
+                  </span>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label={t('settings.themeRadioAria')}
                   className="grid grid-cols-2 gap-2"
                 >
                   <button
@@ -225,7 +317,7 @@ export function SettingsModal({
                         }`}
                       />
                       <div>
-                        <div className="text-[13px] font-medium">Темна</div>
+                        <div className="text-[13px] font-medium">{t('settings.themeDark')}</div>
                         <div className="font-mono text-[10px] text-ks-subtle">#09090B</div>
                       </div>
                     </div>
@@ -252,7 +344,7 @@ export function SettingsModal({
                         }`}
                       />
                       <div>
-                        <div className="text-[13px] font-medium">Світла</div>
+                        <div className="text-[13px] font-medium">{t('settings.themeLight')}</div>
                         <div className="font-mono text-[10px] text-ks-subtle">#FAFAFA</div>
                       </div>
                     </div>
@@ -266,7 +358,9 @@ export function SettingsModal({
               {/* Built-in Accent Presets */}
               <section className="space-y-2.5 border-t border-ks-border pt-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[12px] font-medium text-ks-muted">Акцентний колір</h3>
+                  <h3 className="text-[12px] font-medium text-ks-muted">
+                    {t('settings.accentHeading')}
+                  </h3>
                   <span className="font-mono text-[11px] tabular-nums text-ks-subtle">
                     {activeAccentNormalized}
                   </span>
@@ -276,6 +370,8 @@ export function SettingsModal({
                   {BUILTIN_ACCENT_PRESETS.map((preset) => {
                     const isSelected = activeAccentNormalized === preset.color.toUpperCase();
                     const swatchPalette = computeAccentPalette(preset.color, settings.themeMode);
+                    const presetLabelKey = ACCENT_PRESET_LABEL_KEYS[preset.id];
+                    const presetDisplayName = presetLabelKey ? t(presetLabelKey) : preset.name;
                     return (
                       <button
                         key={preset.id}
@@ -298,7 +394,7 @@ export function SettingsModal({
                             />
                           )}
                         </span>
-                        <span className="text-[11px] font-medium">{preset.name}</span>
+                        <span className="text-[11px] font-medium">{presetDisplayName}</span>
                       </button>
                     );
                   })}
@@ -308,18 +404,18 @@ export function SettingsModal({
               {/* Custom Color Picker + HEX Input + Save as Template */}
               <section className="space-y-3 border-t border-ks-border pt-4">
                 <h3 className="text-[12px] font-medium text-ks-muted">
-                  Власний колір та збереження шаблону
+                  {t('settings.customColorHeading')}
                 </h3>
 
-                <div className="rounded-[6px] border border-ks-border bg-ks-chrome p-3.5 space-y-3">
+                <div className="space-y-3 rounded-[6px] border border-ks-border bg-ks-chrome p-3.5">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <label
                       className="relative flex h-9 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[6px] border border-ks-border-strong bg-ks-surface p-0.5"
-                      title="Обрати колір у палітрі"
+                      title={t('settings.pickColorTitle')}
                     >
                       <input
                         type="color"
-                        aria-label="Палітра акцентного кольору"
+                        aria-label={t('settings.pickColorAria')}
                         value={activeAccentNormalized}
                         onChange={(e) => handleColorPickerChange(e.target.value)}
                         className="ks-color-input h-full w-full"
@@ -333,7 +429,7 @@ export function SettingsModal({
                         onChange={(e) => handleHexChange(e.target.value)}
                         placeholder="#84CC16"
                         maxLength={7}
-                        aria-label="HEX-код акцентного кольору"
+                        aria-label={t('settings.hexInputAria')}
                         className={`h-9 w-full rounded-[6px] border bg-ks-surface px-3 font-mono text-[13px] uppercase text-ks-text placeholder:text-ks-faint focus:outline-none ${
                           isHexValid
                             ? 'border-ks-border focus:border-ks-accent'
@@ -344,13 +440,13 @@ export function SettingsModal({
 
                     {/* Live contrast preview CTA */}
                     <span className="inline-flex h-9 shrink-0 items-center rounded-[6px] bg-ks-accent px-3 text-[12px] font-semibold text-ks-accent-text">
-                      Приклад кнопки
+                      {t('settings.sampleButton')}
                     </span>
                   </div>
 
                   {!isHexValid && (
                     <p className="text-[11px] text-red-500 dark:text-red-400">
-                      Введіть коректний HEX у форматі #RGB або #RRGGBB.
+                      {t('settings.invalidHexError')}
                     </p>
                   )}
 
@@ -366,7 +462,9 @@ export function SettingsModal({
                           void handleSavePreset();
                         }
                       }}
-                      placeholder={`Назва шаблону (за замовч. ${activeAccentNormalized})`}
+                      placeholder={t('settings.presetNamePlaceholder', {
+                        hex: activeAccentNormalized,
+                      })}
                       className="h-8 min-w-[180px] flex-1 rounded-[6px] border border-ks-border bg-ks-surface px-2.5 text-[12px] text-ks-text placeholder:text-ks-faint focus:border-ks-accent focus:outline-none"
                     />
                     <button
@@ -376,7 +474,7 @@ export function SettingsModal({
                       className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-ks-accent-border bg-ks-accent-soft px-3 text-[12px] font-medium text-ks-accent-fg transition-colors duration-[170ms] hover:bg-ks-accent hover:text-ks-accent-text disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" />
-                      <span>Зберегти як шаблон</span>
+                      <span>{t('settings.saveAsTemplate')}</span>
                     </button>
                   </div>
                 </div>
@@ -386,7 +484,7 @@ export function SettingsModal({
               <section className="space-y-2.5 border-t border-ks-border pt-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[12px] font-medium text-ks-muted">
-                    Мої шаблони кольорів
+                    {t('settings.savedTemplatesHeading')}
                   </h3>
                   <span className="font-mono text-[11px] tabular-nums text-ks-subtle">
                     {settings.savedAccentPresets.length}
@@ -395,8 +493,7 @@ export function SettingsModal({
 
                 {settings.savedAccentPresets.length === 0 ? (
                   <p className="rounded-[6px] border border-dashed border-ks-border bg-ks-chrome px-3.5 py-3 text-[12px] text-ks-subtle">
-                    Збережених шаблонів ще немає. Оберіть будь-який власний колір вище та натисніть
-                    «Зберегти як шаблон», щоб перемикати його в один клік.
+                    {t('settings.savedTemplatesEmpty')}
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -435,8 +532,8 @@ export function SettingsModal({
                           <button
                             type="button"
                             onClick={() => void onDeleteAccentPreset(preset.id)}
-                            aria-label={`Видалити шаблон ${preset.name}`}
-                            title="Видалити шаблон"
+                            aria-label={t('settings.deleteTemplateAria', { name: preset.name })}
+                            title={t('settings.deleteTemplateTitle')}
                             className="flex h-8 w-7 items-center justify-center rounded-r-[5px] text-ks-subtle transition-colors duration-[170ms] hover:text-red-500 dark:hover:text-red-400"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -452,50 +549,54 @@ export function SettingsModal({
             <>
               {/* Active storage section */}
               <section className="space-y-2.5">
-                <h3 className="text-[12px] font-medium text-ks-muted">Сховище даних</h3>
+                <h3 className="text-[12px] font-medium text-ks-muted">
+                  {t('settings.storageHeading')}
+                </h3>
 
                 <div className="rounded-[6px] border border-ks-accent-border bg-ks-accent-soft p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-ks-text">
                       <HardDrive className="h-4 w-4 text-ks-accent-fg" />
-                      <span>{adapter.label}</span>
+                      <span>{storageLabel}</span>
                     </div>
                     <span className="font-mono text-[11px] font-medium text-ks-accent-fg">
-                      Активний
+                      {t('settings.storageActive')}
                     </span>
                   </div>
                   <p className="mt-1.5 text-[12px] leading-relaxed text-ks-muted">
-                    {adapter.description}
+                    {storageDesc}
                   </p>
                 </div>
               </section>
 
               {/* Preferences */}
               <section className="space-y-3 border-t border-ks-border pt-4">
-                <h3 className="text-[12px] font-medium text-ks-muted">Інтерфейс</h3>
+                <h3 className="text-[12px] font-medium text-ks-muted">
+                  {t('settings.interfaceHeading')}
+                </h3>
 
                 <div>
                   <label
                     htmlFor="default-view-select"
                     className="mb-1.5 block text-[12px] text-ks-text-2"
                   >
-                    Режим відображення полотна за замовчуванням
+                    {t('settings.defaultViewModeLabel')}
                   </label>
                   <CustomSelect
                     id="default-view-select"
                     value={settings.defaultViewMode}
                     onChange={(val) => onUpdateSettings({ defaultViewMode: val as ViewMode })}
-                    options={VIEW_MODE_OPTIONS}
+                    options={viewModeOptions}
                   />
                 </div>
 
                 <div className="flex items-center justify-between rounded-[6px] border border-ks-border bg-ks-chrome px-3.5 py-2.5">
                   <div>
                     <div className="text-[13px] font-medium text-ks-text">
-                      Згорнута бічна панель
+                      {t('settings.collapsedSidebarTitle')}
                     </div>
                     <div className="text-[11px] text-ks-subtle">
-                      Компактна навігація з іконками (Ctrl+B)
+                      {t('settings.collapsedSidebarHint')}
                     </div>
                   </div>
                   <button
@@ -526,16 +627,16 @@ export function SettingsModal({
               <section className="space-y-3 border-t border-ks-border pt-4">
                 <div className="flex items-center gap-1.5 text-[12px] font-medium text-ks-muted">
                   <Bell className="h-3.5 w-3.5" />
-                  <span>Нагадування</span>
+                  <span>{t('settings.remindersHeading')}</span>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 rounded-[6px] border border-ks-border bg-ks-chrome px-3.5 py-2.5">
                   <div>
                     <div className="text-[13px] font-medium text-ks-text">
-                      Увімкнути нагадування про події
+                      {t('settings.enableRemindersTitle')}
                     </div>
                     <div className="text-[11px] text-ks-subtle">
-                      Пороги за 7 / 3 / 2 / 1 день та індикатор на вкладці «Календар»
+                      {t('settings.enableRemindersHint')}
                     </div>
                   </div>
                   <button
@@ -564,20 +665,20 @@ export function SettingsModal({
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-ks-border bg-ks-chrome px-3.5 py-2.5">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-[12px] font-medium text-ks-text-2">
-                      <span>Сповіщення браузера</span>
+                      <span>{t('settings.browserNotificationsTitle')}</span>
                       <span className="font-mono text-[11px] text-ks-subtle">
                         ·{' '}
                         {notificationPermission === 'granted'
-                          ? 'Дозволено'
+                          ? t('settings.permissionGranted')
                           : notificationPermission === 'denied'
-                            ? 'Заблоковано'
+                            ? t('settings.permissionDenied')
                             : notificationPermission === 'unsupported'
-                              ? 'Недоступно'
-                              : 'Не налаштовано'}
+                              ? t('settings.permissionUnsupported')
+                              : t('settings.permissionDefault')}
                       </span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-ks-subtle">
-                      У десктопній версії працюватимуть фонові системні сповіщення у треї.
+                      {t('settings.desktopNotificationsHint')}
                     </div>
                   </div>
                   <button
@@ -589,7 +690,7 @@ export function SettingsModal({
                     className="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[5px] border border-ks-border bg-ks-surface-2 px-2.5 text-[12px] font-medium text-ks-text-2 transition-colors duration-[170ms] hover:border-ks-accent-border hover:text-ks-accent-fg disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <Bell className="h-3 w-3" />
-                    <span>Перевірити сповіщення</span>
+                    <span>{t('settings.testNotificationButton')}</span>
                   </button>
                 </div>
               </section>
@@ -599,37 +700,44 @@ export function SettingsModal({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[12px] font-medium text-ks-muted">
                     <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Оновлення через GitHub</span>
+                    <span>{t('settings.updaterHeading')}</span>
                   </div>
                   <span className="font-mono text-[11px] tabular-nums text-ks-subtle">
-                    Поточна версія: {updaterState.currentVersion}v
+                    {t('settings.currentVersionLabel', {
+                      version: updaterState.currentVersion,
+                    })}
                   </span>
                 </div>
 
                 <div className="rounded-[6px] border border-ks-border bg-ks-chrome p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-[13px] font-medium text-ks-text">
-                      {updaterState.status === 'idle' &&
-                        'Готово до перевірки релізів GitHub'}
-                      {updaterState.status === 'checking' &&
-                        'Перевірка нових релізів на GitHub...'}
+                      {updaterState.status === 'idle' && t('settings.updaterIdle')}
+                      {updaterState.status === 'checking' && t('settings.updaterChecking')}
                       {updaterState.status === 'available' &&
-                        `Доступна нова версія v${updaterState.availableVersion ?? ''}`}
+                        t('settings.updaterAvailable', {
+                          version: updaterState.availableVersion ?? '',
+                        })}
                       {updaterState.status === 'downloading' &&
-                        `Завантаження оновлення v${updaterState.availableVersion ?? ''} (${Math.round(
-                          updaterState.progressPercent ?? 0
-                        )}%)`}
+                        t('settings.updaterDownloading', {
+                          version: updaterState.availableVersion ?? '',
+                          percent: Math.round(updaterState.progressPercent ?? 0),
+                        })}
                       {updaterState.status === 'downloaded' &&
-                        `Оновлення v${updaterState.availableVersion ?? ''} завантажено`}
+                        t('settings.updaterDownloaded', {
+                          version: updaterState.availableVersion ?? '',
+                        })}
                       {updaterState.status === 'not-available' &&
-                        'У вас встановлена найновіша версія'}
-                      {updaterState.status === 'error' && 'Помилка перевірки оновлень'}
+                        t('settings.updaterNotAvailable')}
+                      {updaterState.status === 'error' && t('settings.updaterError')}
                       {updaterState.status === 'unsupported' &&
-                        'Автоматичне встановлення доступне в Electron'}
+                        t('settings.updaterUnsupported')}
                     </div>
 
                     <span className="font-mono text-[11px] text-ks-subtle">
-                      {updaterState.isWebFallback ? 'Веб-режим' : 'Electron'}
+                      {updaterState.isWebFallback
+                        ? t('settings.updaterWebMode')
+                        : t('settings.updaterElectronMode')}
                     </span>
                   </div>
 
@@ -644,16 +752,16 @@ export function SettingsModal({
                     </div>
                   )}
 
-                  {updaterState.releaseNotes &&
+                  {displayReleaseNotes &&
                     (updaterState.status === 'available' ||
                       updaterState.status === 'downloading' ||
                       updaterState.status === 'downloaded') && (
                       <p className="mt-2 text-[12px] leading-relaxed text-ks-muted">
-                        {updaterState.releaseNotes}
+                        {displayReleaseNotes}
                       </p>
                     )}
 
-                  {updaterState.errorMessage &&
+                  {displayUpdaterErrorOrNote &&
                     (updaterState.status === 'error' ||
                       updaterState.status === 'unsupported') && (
                       <p
@@ -663,7 +771,7 @@ export function SettingsModal({
                             : 'text-ks-muted'
                         }`}
                       >
-                        {updaterState.errorMessage}
+                        {displayUpdaterErrorOrNote}
                       </p>
                     )}
 
@@ -682,7 +790,7 @@ export function SettingsModal({
                       ) : (
                         <RefreshCw className="h-3.5 w-3.5 text-ks-accent-fg" />
                       )}
-                      <span>Перевірити оновлення</span>
+                      <span>{t('settings.checkUpdatesButton')}</span>
                     </button>
 
                     {updaterState.status === 'available' && (
@@ -692,7 +800,7 @@ export function SettingsModal({
                         className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-ks-accent px-3 text-[12px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        <span>Скачати оновлення</span>
+                        <span>{t('settings.downloadUpdateButton')}</span>
                       </button>
                     )}
 
@@ -703,7 +811,7 @@ export function SettingsModal({
                         className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-ks-accent px-3 text-[12px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        <span>Встановити та перезапустити</span>
+                        <span>{t('settings.installUpdateButton')}</span>
                       </button>
                     )}
                   </div>
@@ -714,23 +822,23 @@ export function SettingsModal({
               <section className="space-y-2.5 border-t border-ks-border pt-4">
                 <div className="flex items-center gap-1.5 text-[12px] font-medium text-ks-muted">
                   <Keyboard className="h-3.5 w-3.5" />
-                  <span>Клавіатурні скорочення (працюють на укр. та англ. розкладці)</span>
+                  <span>{t('settings.shortcutsHeading')}</span>
                 </div>
                 <div className="divide-y divide-ks-border rounded-[6px] border border-ks-border bg-ks-chrome text-[12px]">
                   <div className="flex items-center justify-between px-3.5 py-2">
-                    <span className="text-ks-text-2">Фокус на пошуку записів</span>
+                    <span className="text-ks-text-2">{t('settings.shortcutFocusSearch')}</span>
                     <kbd className="rounded-[4px] border border-ks-border bg-ks-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ks-muted">
                       Ctrl + K
                     </kbd>
                   </div>
                   <div className="flex items-center justify-between px-3.5 py-2">
-                    <span className="text-ks-text-2">Згорнути або розгорнути бічну панель</span>
+                    <span className="text-ks-text-2">{t('settings.shortcutToggleSidebar')}</span>
                     <kbd className="rounded-[4px] border border-ks-border bg-ks-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ks-muted">
                       Ctrl + B
                     </kbd>
                   </div>
                   <div className="flex items-center justify-between px-3.5 py-2">
-                    <span className="text-ks-text-2">Закрити активне вікно</span>
+                    <span className="text-ks-text-2">{t('settings.shortcutCloseModal')}</span>
                     <kbd className="rounded-[4px] border border-ks-border bg-ks-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ks-muted">
                       Esc
                     </kbd>
@@ -740,7 +848,9 @@ export function SettingsModal({
 
               {/* Demo data reset */}
               <section className="space-y-2.5 border-t border-ks-border pt-4">
-                <h3 className="text-[12px] font-medium text-ks-muted">Локальні дані</h3>
+                <h3 className="text-[12px] font-medium text-ks-muted">
+                  {t('settings.localDataHeading')}
+                </h3>
                 <button
                   type="button"
                   onClick={() => {
@@ -750,7 +860,7 @@ export function SettingsModal({
                   className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-500 dark:hover:text-red-400"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Скинути до демо-даних</span>
+                  <span>{t('settings.resetDemoButton')}</span>
                 </button>
               </section>
             </>
@@ -763,7 +873,7 @@ export function SettingsModal({
             onClick={onClose}
             className="h-8 rounded-[6px] bg-ks-accent px-4 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
           >
-            Готово
+            {t('common.done')}
           </button>
         </div>
       </div>

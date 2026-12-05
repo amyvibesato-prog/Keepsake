@@ -1,4 +1,5 @@
 import { Download, Loader2, RefreshCw } from 'lucide-react';
+import { useI18n } from '../i18n/useI18n';
 import type { UpdaterState } from '../types/updater';
 
 interface TitleBarProps {
@@ -18,6 +19,7 @@ export function TitleBar({
   onInstallUpdate,
   onOpenSettings,
 }: TitleBarProps) {
+  const { t } = useI18n();
   const { status, currentVersion, availableVersion, progressPercent } = updaterState;
 
   const handleVersionClick = () => {
@@ -46,8 +48,8 @@ export function TitleBar({
           onClick={handleVersionClick}
           title={
             status === 'idle' || status === 'not-available'
-              ? 'Натисніть, щоб перевірити оновлення на GitHub'
-              : 'Відкрити стан оновлень у налаштуваннях'
+              ? t('titleBar.versionCheckTitle')
+              : t('titleBar.versionOpenSettingsTitle')
           }
           className="flex h-5 shrink-0 items-center rounded-[4px] border border-ks-border bg-ks-surface px-1.5 font-mono text-[10px] tabular-nums text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text"
         >
@@ -57,7 +59,7 @@ export function TitleBar({
         {status === 'checking' && (
           <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-ks-muted">
             <Loader2 className="h-3 w-3 animate-spin text-ks-accent-fg" />
-            <span className="hidden sm:inline">Перевірка...</span>
+            <span className="hidden sm:inline">{t('titleBar.checking')}</span>
           </span>
         )}
 
@@ -68,7 +70,7 @@ export function TitleBar({
             className="flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-ks-accent px-2 text-[10px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
           >
             <Download className="h-3 w-3 shrink-0" />
-            <span>Скачати оновлення</span>
+            <span>{t('titleBar.downloadUpdate')}</span>
             {availableVersion && (
               <span className="font-mono tabular-nums opacity-85">v{availableVersion}</span>
             )}
@@ -81,7 +83,9 @@ export function TitleBar({
             onClick={onOpenSettings}
             className="flex h-5 shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] border border-ks-accent-border bg-ks-accent-soft px-2 font-mono text-[10px] tabular-nums text-ks-accent-fg"
           >
-            <span>Завантаження {Math.round(progressPercent ?? 0)}%</span>
+            <span>
+              {t('titleBar.downloading', { percent: Math.round(progressPercent ?? 0) })}
+            </span>
             <span className="hidden h-1 w-12 overflow-hidden rounded-full bg-ks-border sm:block">
               <span
                 className="block h-full bg-ks-accent transition-[width] duration-150"
@@ -98,13 +102,13 @@ export function TitleBar({
             className="flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-ks-accent px-2 text-[10px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
           >
             <RefreshCw className="h-3 w-3 shrink-0" />
-            <span>Перезапустити та встановити</span>
+            <span>{t('titleBar.restartAndInstall')}</span>
           </button>
         )}
 
         {status === 'not-available' && (
           <span className="hidden whitespace-nowrap text-[11px] text-ks-subtle sm:inline">
-            Актуальна версія
+            {t('titleBar.upToDate')}
           </span>
         )}
 
@@ -114,7 +118,7 @@ export function TitleBar({
             onClick={onOpenSettings}
             className="hidden whitespace-nowrap text-[11px] text-ks-muted transition-colors duration-[170ms] hover:text-ks-text sm:inline"
           >
-            {status === 'unsupported' ? 'Тільки в Electron' : 'Помилка оновлення'}
+            {status === 'unsupported' ? t('titleBar.electronOnly') : t('titleBar.updateError')}
           </button>
         )}
       </div>

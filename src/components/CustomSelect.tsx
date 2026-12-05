@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '../i18n/useI18n';
 
 export interface SelectOption {
   value: string;
@@ -32,12 +33,14 @@ export function CustomSelect({
   value,
   onChange,
   options,
-  placeholder = 'Оберіть варіант',
+  placeholder,
   disabled = false,
   id,
   ariaLabel,
   className = '',
 }: CustomSelectProps) {
+  const { t } = useI18n();
+  const effectivePlaceholder = placeholder ?? t('common.selectOption');
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
@@ -151,7 +154,7 @@ export function CustomSelect({
         } ${className}`}
       >
         <span className={`truncate ${selectedOption ? 'text-ks-text' : 'text-ks-subtle'}`}>
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? selectedOption.label : effectivePlaceholder}
         </span>
         <ChevronDown
           className={`h-3.5 w-3.5 shrink-0 text-ks-muted transition-transform duration-[170ms] ${
@@ -177,7 +180,9 @@ export function CustomSelect({
             className="max-h-64 overflow-y-auto rounded-[6px] border border-ks-border-strong bg-ks-surface p-1"
           >
             {options.length === 0 ? (
-              <div className="px-2.5 py-2 text-[12px] text-ks-subtle">Немає варіантів</div>
+              <div className="px-2.5 py-2 text-[12px] text-ks-subtle">
+                {t('common.noOptions')}
+              </div>
             ) : (
               options.map((opt, index) => {
                 const isSelected = opt.value === value;

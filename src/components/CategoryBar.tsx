@@ -10,6 +10,7 @@ import {
   Trash2,
   Trophy,
 } from 'lucide-react';
+import { useI18n } from '../i18n/useI18n';
 import type { Category, Item } from '../types/models';
 
 interface CategoryBarProps {
@@ -35,6 +36,7 @@ export function CategoryBar({
   onTogglePinCategory,
   onRequestDeleteCategory,
 }: CategoryBarProps) {
+  const { t } = useI18n();
   const topLevelCategories = categories.filter((c) => c.parentId === null);
 
   const getSubcategories = (parentId: string) =>
@@ -62,7 +64,7 @@ export function CategoryBar({
     <div className="space-y-2">
       {/* Row 1: Top-level categories bar */}
       <div className="flex flex-wrap items-center gap-1.5">
-        {/* "Усе" tab */}
+        {/* "All" tab */}
         <button
           type="button"
           onClick={() => onSelectCategory(null)}
@@ -73,7 +75,7 @@ export function CategoryBar({
           }`}
         >
           <Layers className="h-3.5 w-3.5 shrink-0" />
-          <span className="whitespace-nowrap">Усе</span>
+          <span className="whitespace-nowrap">{t('categoryBar.allTab')}</span>
           <span
             className={`font-mono text-[11px] tabular-nums ${
               selectedCategoryId === null ? 'text-ks-accent-text/75' : 'text-ks-subtle'
@@ -136,7 +138,7 @@ export function CategoryBar({
           className="flex h-9 items-center gap-1.5 rounded-[6px] border border-dashed border-ks-border bg-transparent px-3 text-[13px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface hover:text-ks-text"
         >
           <Plus className="h-3.5 w-3.5 text-ks-accent-fg" />
-          <span className="whitespace-nowrap">Категорія</span>
+          <span className="whitespace-nowrap">{t('categoryBar.addCategory')}</span>
         </button>
 
         {/* Active category quick management actions (Edit / Pin / Delete) */}
@@ -146,19 +148,29 @@ export function CategoryBar({
               <button
                 type="button"
                 onClick={() => onAddCategory(selectedCategory.id)}
-                title={`Додати підкатегорію до «${selectedCategory.name}»`}
+                title={t('categoryBar.addSubcategoryTitle', { name: selectedCategory.name })}
                 className="flex h-7 items-center gap-1 rounded-[4px] px-2 text-[11px] font-medium text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
               >
                 <Plus className="h-3 w-3 text-ks-accent-fg" />
-                <span className="hidden whitespace-nowrap sm:inline">Підкатегорія</span>
+                <span className="hidden whitespace-nowrap sm:inline">
+                  {t('categoryBar.addSubcategory')}
+                </span>
               </button>
             )}
             {selectedCategory.parentId === null && (
               <button
                 type="button"
                 onClick={() => onTogglePinCategory(selectedCategory.id)}
-                title={selectedCategory.pinned ? 'Відкріпити категорію' : 'Закріпити в бічній панелі'}
-                aria-label={selectedCategory.pinned ? 'Відкріпити категорію' : 'Закріпити категорію'}
+                title={
+                  selectedCategory.pinned
+                    ? t('categoryBar.unpinCategoryTitle')
+                    : t('categoryBar.pinCategoryTitle')
+                }
+                aria-label={
+                  selectedCategory.pinned
+                    ? t('categoryBar.unpinCategoryAria')
+                    : t('categoryBar.pinCategoryAria')
+                }
                 className={`flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors duration-[170ms] ${
                   selectedCategory.pinned
                     ? 'bg-ks-accent-soft text-ks-accent-fg'
@@ -171,8 +183,8 @@ export function CategoryBar({
             <button
               type="button"
               onClick={() => onEditCategory(selectedCategory)}
-              title={`Редагувати «${selectedCategory.name}»`}
-              aria-label={`Редагувати ${selectedCategory.name}`}
+              title={t('categoryBar.editCategoryTitle', { name: selectedCategory.name })}
+              aria-label={t('categoryBar.editCategoryAria', { name: selectedCategory.name })}
               className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -180,8 +192,10 @@ export function CategoryBar({
             <button
               type="button"
               onClick={() => onRequestDeleteCategory(selectedCategory)}
-              title={`Видалити «${selectedCategory.name}»`}
-              aria-label={`Видалити ${selectedCategory.name}`}
+              title={t('categoryBar.deleteCategoryTitle', { name: selectedCategory.name })}
+              aria-label={t('categoryBar.deleteCategoryAria', {
+                name: selectedCategory.name,
+              })}
               className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -207,7 +221,7 @@ export function CategoryBar({
                 : 'border-transparent bg-ks-surface text-ks-muted hover:border-ks-border hover:text-ks-text'
             }`}
           >
-            <span className="whitespace-nowrap">Усі</span>
+            <span className="whitespace-nowrap">{t('categoryBar.allSubcategories')}</span>
             <span className="font-mono text-[11px] tabular-nums opacity-75">
               {countItemsForCategory(activeParent)}
             </span>
@@ -240,7 +254,7 @@ export function CategoryBar({
             className="flex h-7 items-center gap-1 rounded-[4px] border border-dashed border-ks-border px-2 text-[11px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:text-ks-text"
           >
             <Plus className="h-3 w-3 text-ks-accent-fg" />
-            <span className="whitespace-nowrap">Підкатегорія</span>
+            <span className="whitespace-nowrap">{t('categoryBar.addSubcategory')}</span>
           </button>
         </div>
       )}

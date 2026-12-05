@@ -15,6 +15,7 @@ import { useKeepsakeStore } from './hooks/useKeepsakeStore';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useReminders } from './hooks/useReminders';
 import { useUpdater } from './hooks/useUpdater';
+import { I18nProvider, useI18n } from './i18n/useI18n';
 import type {
   CalendarEvent,
   Category,
@@ -55,6 +56,16 @@ interface LightboxState {
 export default function App() {
   const store = useKeepsakeStore();
 
+  return (
+    <I18nProvider language={store.settings.language}>
+      <AppWorkspace store={store} />
+    </I18nProvider>
+  );
+}
+
+function AppWorkspace({ store }: { store: ReturnType<typeof useKeepsakeStore> }) {
+  const { language, t } = useI18n();
+
   // Workspace navigation & filter state (React state — no router paths)
   const [activeSection, setActiveSection] = useState<WorkspaceSection>('canvas');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -76,10 +87,11 @@ export default function App() {
   const reminders = useReminders(
     store.activeCalendarEvents,
     store.activePerson,
-    store.settings.remindersEnabled
+    store.settings.remindersEnabled,
+    language
   );
 
-  const updater = useUpdater(store.pushToast);
+  const updater = useUpdater(store.pushToast, language);
 
   // Modals state
   const [personModalState, setPersonModalState] = useState<{
@@ -299,59 +311,54 @@ export default function App() {
     switch (pendingConfirm.type) {
       case 'delete-person':
         return {
-          title: `Видалити профіль «${pendingConfirm.person.name}»?`,
-          description:
-            'Усі категорії, теги, топи та записи цієї людини будуть остаточно видалені з локального сховища.',
-          confirmLabel: 'Видалити профіль',
+          title: t('confirm.deletePersonTitle', { name: pendingConfirm.person.name }),
+          description: t('confirm.deletePersonDesc'),
+          confirmLabel: t('confirm.deletePersonConfirm'),
         };
       case 'delete-category': {
         const hasSubs = store.activeCategories.some(
           (c) => c.parentId === pendingConfirm.category.id
         );
         return {
-          title: `Видалити категорію «${pendingConfirm.category.name}»?`,
+          title: t('confirm.deleteCategoryTitle', { name: pendingConfirm.category.name }),
           description: hasSubs
-            ? 'Категорію та всі її підкатегорії буде видалено. Записи не пропадуть — вони залишаться у розділі «Усе» без категорії.'
-            : 'Категорію буде видалено. Записи з цієї категорії залишаться у розділі «Усе» без категорії.',
-          confirmLabel: 'Видалити категорію',
+            ? t('confirm.deleteCategoryWithSubsDesc')
+            : t('confirm.deleteCategoryDesc'),
+          confirmLabel: t('confirm.deleteCategoryConfirm'),
         };
       }
       case 'delete-tag':
         return {
-          title: `Видалити тег «${pendingConfirm.tag.name}»?`,
-          description:
-            'Тег буде прибрано з усіх записів цієї людини. Самі записи залишаться недоторканими.',
-          confirmLabel: 'Видалити тег',
+          title: t('confirm.deleteTagTitle', { name: pendingConfirm.tag.name }),
+          description: t('confirm.deleteTagDesc'),
+          confirmLabel: t('confirm.deleteTagConfirm'),
         };
       case 'delete-item':
         return {
-          title: 'Видалити запис?',
-          description: `Запис «${pendingConfirm.item.title}» буде остаточно видалено з полотна.`,
-          confirmLabel: 'Видалити запис',
+          title: t('confirm.deleteItemTitle'),
+          description: t('confirm.deleteItemDesc', { title: pendingConfirm.item.title }),
+          confirmLabel: t('confirm.deleteItemConfirm'),
         };
       case 'delete-top-row':
         return {
-          title: `Видалити ряд «${pendingConfirm.row.title}»?`,
-          description:
-            'Ряд буде видалено з топу. Усі картки з нього повернуться до «Інші / Нерозподілені записи» і не будуть видалені.',
-          confirmLabel: 'Видалити ряд',
+          title: t('confirm.deleteTopRowTitle', { title: pendingConfirm.row.title }),
+          description: t('confirm.deleteTopRowDesc'),
+          confirmLabel: t('confirm.deleteTopRowConfirm'),
         };
       case 'delete-calendar-event':
         return {
-          title: `Видалити подію «${pendingConfirm.event.title}»?`,
-          description:
-            'Подію та її нагадування буде видалено з календаря. Прив’язані записи у бібліотеці залишаться недоторканими.',
-          confirmLabel: 'Видалити подію',
+          title: t('confirm.deleteEventTitle', { title: pendingConfirm.event.title }),
+          description: t('confirm.deleteEventDesc'),
+          confirmLabel: t('confirm.deleteEventConfirm'),
         };
       case 'reset-demo':
         return {
-          title: 'Скинути локальні дані до демо-версії?',
-          description:
-            'Усі поточні профілі, категорії, теги, топи, події календаря та записи буде очищено, а демонстраційний профіль «Вікторія» — відновлено.',
-          confirmLabel: 'Скинути дані',
+          title: t('confirm.resetDemoTitle'),
+          description: t('confirm.resetDemoDesc'),
+          confirmLabel: t('confirm.resetDemoConfirm'),
         };
     }
-  }, [pendingConfirm, store.activeCategories]);
+  }, [pendingConfirm, store.activeCategories, t]);
 
   const pinnedCategories = useMemo(
     () => store.activeCategories.filter((c) => c.pinned && c.parentId === null),
@@ -372,10 +379,10 @@ export default function App() {
   );
 
   const sectionMeta = useMemo(() => {
-    if (activeSection === 'tops') return { title: 'Топи бажань', icon: Trophy };
-    if (activeSection === 'calendar') return { title: 'Календар', icon: Calendar };
-    return { title: 'Полотно', icon: LayoutGrid };
-  }, [activeSection]);
+    if (activeSection === 'tops') return { title: t('sidebar.tops'), icon: Trophy };
+    if (activeSection === 'calendar') return { title: t('sidebar.calendar'), icon: Calendar };
+    return { title: t('sidebar.canvas'), icon: LayoutGrid };
+  }, [activeSection, t]);
 
   const SectionIcon = sectionMeta.icon;
 
@@ -396,13 +403,13 @@ export default function App() {
         <div className="flex flex-1 items-center justify-center bg-ks-bg">
           <div className="flex items-center gap-2.5 rounded-[6px] border border-ks-border bg-ks-surface px-4 py-2.5 text-[13px] text-ks-muted">
             <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ks-border border-t-ks-accent" />
-            <span>Завантаження локального сховища...</span>
+            <span>{t('common.loadingStorage')}</span>
           </div>
         </div>
       ) : store.error ? (
         <div className="flex flex-1 items-center justify-center p-6">
           <div className="max-w-md rounded-[8px] border border-red-500/30 bg-ks-surface p-5 text-[13px]">
-            <h2 className="font-semibold text-ks-text">Помилка локального сховища</h2>
+            <h2 className="font-semibold text-ks-text">{t('common.storageErrorTitle')}</h2>
             <p className="mt-1.5 text-ks-muted">{store.error}</p>
           </div>
         </div>
@@ -471,8 +478,8 @@ export default function App() {
                       <span className="hidden max-w-[220px] truncate text-ks-accent-fg sm:inline">
                         {activeDateDetail.event?.title ??
                           (activeDateDetail.isVirtualBirthday
-                            ? 'День народження'
-                            : 'Нова подія')}
+                            ? t('workspace.birthday')
+                            : t('workspace.newEvent'))}
                       </span>
                     </>
                   )}
@@ -484,7 +491,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleToggleSidebar}
-                  title="Згорнути або розгорнути бічну панель"
+                  title={t('workspace.toggleSidebarTitle')}
                   className="hidden h-8 items-center rounded-[6px] border border-ks-border bg-ks-surface px-2.5 font-mono text-[11px] text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-2 hover:text-ks-text lg:flex"
                 >
                   Ctrl+B
@@ -818,7 +825,7 @@ export default function App() {
         isOpen={Boolean(pendingConfirm && confirmDialogProps)}
         title={confirmDialogProps?.title ?? ''}
         description={confirmDialogProps?.description ?? ''}
-        confirmLabel={confirmDialogProps?.confirmLabel ?? 'Підтвердити'}
+        confirmLabel={confirmDialogProps?.confirmLabel ?? t('common.confirm')}
         variant="danger"
         onConfirm={handleConfirmAction}
         onCancel={() => setPendingConfirm(null)}

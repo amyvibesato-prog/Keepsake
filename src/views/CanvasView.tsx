@@ -16,8 +16,10 @@ import {
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { CategoryBar } from '../components/CategoryBar';
 import type { TopRowInput } from '../hooks/useKeepsakeStore';
+import type { TranslationKey } from '../i18n/types';
+import { useI18n } from '../i18n/useI18n';
 import type { Category, Item, ItemImage, Tag, TopTierRow, ViewMode } from '../types/models';
-import { formatIsoDateShortUk, pluralizeUk } from '../utils/date';
+import { formatIsoDateShort, pluralizeByLang } from '../utils/date';
 import { TopsView } from './TopsView';
 
 export type OwnedFilterMode = 'all' | 'active' | 'owned';
@@ -69,10 +71,10 @@ interface CanvasViewProps {
   ) => void;
 }
 
-const VIEW_MODES: { id: ViewMode; label: string; icon: typeof LayoutGrid }[] = [
-  { id: 'card', label: 'Картка', icon: LayoutGrid },
-  { id: 'image-only', label: 'Тільки картинка', icon: ImageIcon },
-  { id: 'title-only', label: 'Тільки назва', icon: AlignJustify },
+const VIEW_MODES: { id: ViewMode; labelKey: TranslationKey; icon: typeof LayoutGrid }[] = [
+  { id: 'card', labelKey: 'canvas.viewCard', icon: LayoutGrid },
+  { id: 'image-only', labelKey: 'canvas.viewImageOnly', icon: ImageIcon },
+  { id: 'title-only', labelKey: 'canvas.viewTitleOnly', icon: AlignJustify },
 ];
 
 export function CanvasView({
@@ -112,6 +114,7 @@ export function CanvasView({
   onRequestDeleteTopRow,
   onMoveItemInTops,
 }: CanvasViewProps) {
+  const { language, t } = useI18n();
   const [topsCategoryAsGrid, setTopsCategoryAsGrid] = useState(false);
 
   const categoryMap = useMemo(() => {
@@ -149,9 +152,9 @@ export function CanvasView({
   }, [tags]);
 
   const getCategoryPathLabel = (categoryId: string): string => {
-    if (!categoryId) return 'Без категорії';
+    if (!categoryId) return t('canvas.uncategorized');
     const cat = categoryMap.get(categoryId);
-    if (!cat) return 'Без категорії';
+    if (!cat) return t('canvas.uncategorized');
     if (cat.parentId) {
       const parent = categoryMap.get(cat.parentId);
       if (parent) return `${parent.name} / ${cat.name}`;
@@ -254,7 +257,7 @@ export function CanvasView({
       return (
         <span className="inline-flex items-center gap-1 rounded-[4px] border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-600 dark:text-rose-300">
           <span>💔</span>
-          <span>Табу</span>
+          <span>{t('canvas.tabooBadge')}</span>
         </span>
       );
     }
@@ -264,7 +267,7 @@ export function CanvasView({
       parts.push(
         <span
           key="love"
-          title={`Подобається: ${item.loveLevel} з 5`}
+          title={t('canvas.loveTitle', { level: item.loveLevel })}
           className="inline-flex items-center gap-0.5 rounded-[4px] border border-ks-border bg-ks-surface-2 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ks-text-2"
         >
           <span className="text-[11px]">❤️</span>
@@ -276,7 +279,7 @@ export function CanvasView({
       parts.push(
         <span
           key="fire"
-          title={`Актуальність: ${item.fireLevel} з 5`}
+          title={t('canvas.fireTitle', { level: item.fireLevel })}
           className="inline-flex items-center gap-0.5 rounded-[4px] border border-ks-border bg-ks-surface-2 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-ks-text-2"
         >
           <span className="text-[11px]">🔥</span>
@@ -288,11 +291,11 @@ export function CanvasView({
       parts.push(
         <span
           key="maybe"
-          title="На подумати"
+          title={t('canvas.maybeLabel')}
           className="inline-flex items-center gap-1 rounded-[4px] border border-ks-border bg-ks-surface-2 px-1.5 py-0.5 text-[11px] text-ks-text-2"
         >
           <span>🤍</span>
-          <span>На подумати</span>
+          <span>{t('canvas.maybeLabel')}</span>
         </span>
       );
     }
@@ -325,15 +328,15 @@ export function CanvasView({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Пошук за назвою, нотаткою, тегами або посиланнями..."
-              aria-label="Пошук записів"
+              placeholder={t('canvas.searchPlaceholder')}
+              aria-label={t('canvas.searchAria')}
               className="h-9 w-full rounded-[6px] border border-ks-border bg-ks-surface pl-9 pr-16 text-[13px] text-ks-text placeholder:text-ks-subtle transition-colors duration-[170ms] hover:border-ks-border-strong focus:border-ks-accent focus:outline-none"
             />
             {hasActiveSearch ? (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
-                aria-label="Очистити пошук"
+                aria-label={t('canvas.clearSearchAria')}
                 className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
               >
                 <X className="h-3.5 w-3.5" />
@@ -345,11 +348,11 @@ export function CanvasView({
             )}
           </div>
 
-          {/* Tops-template category quick toggle: Топи | Сітка */}
+          {/* Tops-template category quick toggle */}
           {isTopsTemplateCategory && (
             <div
               role="group"
-              aria-label="Режим категорії-топу"
+              aria-label={t('canvas.topsCategoryModeAria')}
               className="flex h-9 items-center rounded-[6px] border border-ks-border bg-ks-surface p-0.5"
             >
               <button
@@ -363,7 +366,7 @@ export function CanvasView({
                 }`}
               >
                 <Trophy className="h-3.5 w-3.5 shrink-0" />
-                <span className="whitespace-nowrap">Топи</span>
+                <span className="whitespace-nowrap">{t('canvas.topsToggle')}</span>
               </button>
               <button
                 type="button"
@@ -376,7 +379,7 @@ export function CanvasView({
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
-                <span className="whitespace-nowrap">Сітка</span>
+                <span className="whitespace-nowrap">{t('canvas.gridToggle')}</span>
               </button>
             </div>
           )}
@@ -385,7 +388,7 @@ export function CanvasView({
           {!showScopedTopsBoard && (
             <div
               role="group"
-              aria-label="Режим відображення"
+              aria-label={t('canvas.viewModeAria')}
               className="flex h-9 items-center rounded-[6px] border border-ks-border bg-ks-surface p-0.5"
             >
               {VIEW_MODES.map((mode) => {
@@ -404,7 +407,7 @@ export function CanvasView({
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="whitespace-nowrap">{mode.label}</span>
+                    <span className="whitespace-nowrap">{t(mode.labelKey)}</span>
                     {isActive && (
                       <span className="ml-0.5 font-mono text-[11px] tabular-nums text-ks-accent-fg">
                         {filteredItems.length}
@@ -423,7 +426,7 @@ export function CanvasView({
               className="flex h-9 shrink-0 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span className="whitespace-nowrap">Додати запис</span>
+              <span className="whitespace-nowrap">{t('canvas.addItem')}</span>
             </button>
           )}
         </div>
@@ -433,7 +436,7 @@ export function CanvasView({
           {/* Ownership filter segmented control */}
           <div
             role="group"
-            aria-label="Фільтр статусу наявності"
+            aria-label={t('canvas.ownershipFilterAria')}
             className="flex h-7 items-center rounded-[5px] border border-ks-border bg-ks-surface p-0.5 text-[11px]"
           >
             <button
@@ -445,7 +448,7 @@ export function CanvasView({
                   : 'text-ks-muted hover:text-ks-text'
               }`}
             >
-              Усі
+              {t('canvas.filterAll')}
             </button>
             <button
               type="button"
@@ -456,7 +459,7 @@ export function CanvasView({
                   : 'text-ks-muted hover:text-ks-text'
               }`}
             >
-              Актуальні
+              {t('canvas.filterActive')}
             </button>
             <button
               type="button"
@@ -467,7 +470,7 @@ export function CanvasView({
                   : 'text-ks-muted hover:text-ks-text'
               }`}
             >
-              <span>✓ Вже є</span>
+              <span>{t('canvas.filterOwned')}</span>
               <span className="font-mono text-[10px] tabular-nums opacity-75">{ownedCount}</span>
             </button>
           </div>
@@ -484,7 +487,7 @@ export function CanvasView({
             }`}
           >
             <span>💔</span>
-            <span>Табу</span>
+            <span>{t('canvas.filterTaboo')}</span>
             <span className="font-mono text-[10px] tabular-nums opacity-75">{tabooCount}</span>
           </button>
 
@@ -532,7 +535,7 @@ export function CanvasView({
               className="ml-auto flex h-7 items-center gap-1 rounded-[5px] border border-ks-border bg-ks-surface-2 px-2 text-[11px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-ks-border-strong hover:text-ks-text"
             >
               <X className="h-3 w-3" />
-              <span>Скинути фільтри</span>
+              <span>{t('canvas.resetFilters')}</span>
             </button>
           )}
         </div>
@@ -572,12 +575,12 @@ export function CanvasView({
               )}
             </div>
             <h3 className="mt-4 text-[15px] font-semibold text-ks-text">
-              {hasAnyFilter ? 'За обраними фільтрами нічого не знайдено' : 'Поки що тут порожньо'}
+              {hasAnyFilter ? t('canvas.emptyFilteredTitle') : t('canvas.emptyDefaultTitle')}
             </h3>
             <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-ks-muted">
               {hasAnyFilter
-                ? 'Спробуйте змінити пошуковий запит, теги або перемикачі фільтрації.'
-                : 'Додайте перший запис — ідею подарунка, улюблену страву, книгу чи важливу дрібницю.'}
+                ? t('canvas.emptyFilteredDescription')
+                : t('canvas.emptyDefaultDescription')}
             </p>
             <div className="mt-5 flex items-center gap-2">
               {hasAnyFilter ? (
@@ -589,7 +592,7 @@ export function CanvasView({
                   }}
                   className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
                 >
-                  Скинути фільтри
+                  {t('canvas.resetFilters')}
                 </button>
               ) : (
                 <button
@@ -598,7 +601,7 @@ export function CanvasView({
                   className="flex h-8 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
                 >
                   <Plus className="h-4 w-4 stroke-[2.5]" />
-                  <span>Додати запис</span>
+                  <span>{t('canvas.addItem')}</span>
                 </button>
               )}
             </div>
@@ -645,7 +648,7 @@ export function CanvasView({
                           e.stopPropagation();
                           onOpenLightbox(item.images, 0, item);
                         }}
-                        title="Відкрити зображення у перегляді"
+                        title={t('canvas.openImageLightboxTitle')}
                         className="block h-full w-full focus-visible:outline-none"
                       >
                         <img
@@ -658,7 +661,7 @@ export function CanvasView({
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-ks-surface text-ks-faint">
                         <ImageIcon className="h-6 w-6" />
-                        <span className="text-[11px]">Без зображення</span>
+                        <span className="text-[11px]">{t('canvas.noImage')}</span>
                       </div>
                     )}
 
@@ -666,7 +669,7 @@ export function CanvasView({
                     {item.isOwned && (
                       <span className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-[4px] border border-ks-accent-border bg-ks-badge-bg px-1.5 py-0.5 text-[11px] font-medium text-ks-accent-fg">
                         <Check className="h-3 w-3 stroke-[2.5]" />
-                        <span>Вже є</span>
+                        <span>{t('canvas.ownedBadge')}</span>
                       </span>
                     )}
 
@@ -686,8 +689,16 @@ export function CanvasView({
                       <button
                         type="button"
                         onClick={() => onToggleItemOwned(item.id)}
-                        title={item.isOwned ? 'Зняти «Вже є»' : 'Позначити «Вже є / Подаровано»'}
-                        aria-label={item.isOwned ? 'Зняти Вже є' : 'Позначити Вже є'}
+                        title={
+                          item.isOwned
+                            ? t('canvas.unmarkOwnedTitle')
+                            : t('canvas.markOwnedTitle')
+                        }
+                        aria-label={
+                          item.isOwned
+                            ? t('canvas.unmarkOwnedAria')
+                            : t('canvas.markOwnedAria')
+                        }
                         className={`flex h-7 w-7 items-center justify-center rounded-[5px] border bg-ks-badge-bg transition-colors duration-[170ms] ${
                           item.isOwned
                             ? 'border-ks-accent text-ks-accent-fg'
@@ -699,8 +710,8 @@ export function CanvasView({
                       <button
                         type="button"
                         onClick={() => onOpenItem(item)}
-                        title="Редагувати"
-                        aria-label={`Редагувати ${item.title}`}
+                        title={t('canvas.editItemTitle')}
+                        aria-label={t('canvas.editItemAria', { title: item.title })}
                         className="flex h-7 w-7 items-center justify-center rounded-[5px] border border-ks-border-strong bg-ks-badge-bg text-ks-text transition-colors duration-[170ms] hover:border-ks-accent hover:text-ks-accent-fg"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -708,8 +719,8 @@ export function CanvasView({
                       <button
                         type="button"
                         onClick={() => onRequestDeleteItem(item)}
-                        title="Видалити"
-                        aria-label={`Видалити ${item.title}`}
+                        title={t('canvas.deleteItemTitle')}
+                        aria-label={t('canvas.deleteItemAria', { title: item.title })}
                         className="flex h-7 w-7 items-center justify-center rounded-[5px] border border-ks-border-strong bg-ks-badge-bg text-ks-text transition-colors duration-[170ms] hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -777,7 +788,7 @@ export function CanvasView({
                       <div className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] tabular-nums">
                         {item.links.length > 0 && (
                           <span
-                            title={`Посилань: ${item.links.length}`}
+                            title={t('canvas.linksCountTitle', { count: item.links.length })}
                             className="inline-flex items-center gap-0.5 text-ks-muted"
                           >
                             <Link2 className="h-3 w-3" />
@@ -785,7 +796,7 @@ export function CanvasView({
                           </span>
                         )}
                         {item.mentionedDate && (
-                          <span>{formatIsoDateShortUk(item.mentionedDate)}</span>
+                          <span>{formatIsoDateShort(item.mentionedDate, language)}</span>
                         )}
                       </div>
                     </div>
@@ -854,8 +865,8 @@ export function CanvasView({
                   <button
                     type="button"
                     onClick={() => onOpenItem(item)}
-                    title="Редагувати запис"
-                    aria-label={`Редагувати ${item.title}`}
+                    title={t('canvas.editItemTitle')}
+                    aria-label={t('canvas.editItemAria', { title: item.title })}
                     className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-[5px] border border-ks-border-strong bg-ks-badge-bg text-ks-text opacity-0 transition-opacity duration-[170ms] hover:border-ks-accent hover:text-ks-accent-fg group-hover:opacity-100 focus-visible:opacity-100"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -877,10 +888,18 @@ export function CanvasView({
           <div className="overflow-hidden rounded-[8px] border border-ks-border bg-ks-surface">
             <div className="flex items-center justify-between border-b border-ks-border bg-ks-chrome px-4 py-2 text-[11px] font-medium text-ks-subtle">
               <span>
-                Назва ({filteredItems.length}{' '}
-                {pluralizeUk(filteredItems.length, 'запис', 'записи', 'записів')})
+                {t('canvas.listHeaderTitle', {
+                  count: filteredItems.length,
+                  unit: pluralizeByLang(
+                    filteredItems.length,
+                    language,
+                    t('common.itemSingular'),
+                    t('common.itemFew'),
+                    t('common.itemMany')
+                  ),
+                })}
               </span>
-              <span className="hidden sm:inline">Деталі та категорія</span>
+              <span className="hidden sm:inline">{t('canvas.listHeaderDetails')}</span>
             </div>
             <ul className="divide-y divide-ks-border">
               {filteredItems.map((item) => {
@@ -905,7 +924,7 @@ export function CanvasView({
                     >
                       {item.isOwned && (
                         <span
-                          title="Вже є / Подаровано"
+                          title={t('canvas.ownedShortTooltip')}
                           className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border border-ks-accent-border bg-ks-accent-soft text-ks-accent-fg"
                         >
                           <Check className="h-3 w-3 stroke-[2.5]" />
@@ -923,7 +942,9 @@ export function CanvasView({
 
                       {/* Compact inline reactions */}
                       {item.isTaboo ? (
-                        <span className="shrink-0 text-[11px] text-rose-600 dark:text-rose-300">💔 Табу</span>
+                        <span className="shrink-0 text-[11px] text-rose-600 dark:text-rose-300">
+                          💔 {t('canvas.tabooBadge')}
+                        </span>
                       ) : (
                         <span className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-ks-muted md:inline-flex">
                           {item.loveLevel > 0 && <span>❤️{item.loveLevel}</span>}
@@ -935,20 +956,20 @@ export function CanvasView({
                       {/* Compact colored tag dots */}
                       {itemTags.length > 0 && (
                         <span className="hidden shrink-0 items-center gap-1 lg:inline-flex">
-                          {itemTags.slice(0, 3).map((t) => (
+                          {itemTags.slice(0, 3).map((tag) => (
                             <span
-                              key={t.id}
+                              key={tag.id}
                               style={{
-                                borderColor: `${t.color}55`,
-                                backgroundColor: `${t.color}18`,
+                                borderColor: `${tag.color}55`,
+                                backgroundColor: `${tag.color}18`,
                               }}
                               className="inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10px] text-ks-text-2"
                             >
                               <span
-                                style={{ backgroundColor: t.color }}
+                                style={{ backgroundColor: tag.color }}
                                 className="h-1.5 w-1.5 rounded-[1px]"
                               />
-                              <span>{t.name}</span>
+                              <span>{tag.name}</span>
                             </span>
                           ))}
                         </span>
@@ -968,7 +989,11 @@ export function CanvasView({
                         <button
                           type="button"
                           onClick={() => onToggleItemOwned(item.id)}
-                          title={item.isOwned ? 'Зняти «Вже є»' : 'Позначити «Вже є»'}
+                          title={
+                            item.isOwned
+                              ? t('canvas.unmarkOwnedShortTitle')
+                              : t('canvas.ownedToggleShortTitle')
+                          }
                           className={`flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors duration-[170ms] hover:bg-ks-surface-3 ${
                             item.isOwned ? 'text-ks-accent-fg' : 'text-ks-muted hover:text-ks-accent-fg'
                           }`}
@@ -978,8 +1003,8 @@ export function CanvasView({
                         <button
                           type="button"
                           onClick={() => onOpenItem(item)}
-                          title="Редагувати"
-                          aria-label={`Редагувати ${item.title}`}
+                          title={t('canvas.editItemTitle')}
+                          aria-label={t('canvas.editItemAria', { title: item.title })}
                           className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -987,8 +1012,8 @@ export function CanvasView({
                         <button
                           type="button"
                           onClick={() => onRequestDeleteItem(item)}
-                          title="Видалити"
-                          aria-label={`Видалити ${item.title}`}
+                          title={t('canvas.deleteItemTitle')}
+                          aria-label={t('canvas.deleteItemAria', { title: item.title })}
                           className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

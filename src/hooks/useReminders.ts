@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { AppLanguage } from '../i18n/types';
+import { translate } from '../i18n/useI18n';
 import type { CalendarEvent, Person } from '../types/models';
-import { formatDaysRemainingUk } from '../utils/date';
+import { formatDaysRemaining } from '../utils/date';
 import { computeUpcomingReminders, type UpcomingReminder } from '../utils/reminders';
 
 export type BrowserNotificationPermissionState =
@@ -9,11 +11,6 @@ export type BrowserNotificationPermissionState =
   | 'granted'
   | 'denied';
 
-/**
- * Abstraction layer for reminder delivery.
- * In web mode uses the Browser Notification API (when permitted);
- * in Stage 5 Electron builds this bridge can dispatch to native tray/OS notifications.
- */
 interface ElectronNotificationBridge {
   sendReminder?: (payload: { title: string; body: string }) => Promise<void> | void;
 }
@@ -45,14 +42,15 @@ export interface UseRemindersResult {
 export function useReminders(
   events: CalendarEvent[],
   person: Person | null,
-  remindersEnabled: boolean
+  remindersEnabled: boolean,
+  language: AppLanguage = 'uk'
 ): UseRemindersResult {
   const [notificationPermission, setNotificationPermission] =
     useState<BrowserNotificationPermissionState>(() => readNotificationPermission());
 
   const upcomingReminders = useMemo(
-    () => computeUpcomingReminders(events, person, 7),
-    [events, person]
+    () => computeUpcomingReminders(events, person, 7, language),
+    [events, person, language]
   );
 
   const badgeCount = remindersEnabled ? upcomingReminders.length : 0;
@@ -60,19 +58,18 @@ export function useReminders(
   const requestAndTestNotification = useCallback(async () => {
     const firstReminder = upcomingReminders[0];
     const title = firstReminder
-      ? `Keepsake · ${formatDaysRemainingUk(firstReminder.daysUntil)}`
-      : 'Keepsake · Тестове нагадування';
+      ? `Keepsake · ${formatDaysRemaining(firstReminder.daysUntil, language)}`
+      : translate(language, 'reminders.testNotifTitle');
     const body = firstReminder
       ? `${firstReminder.event.title}${person ? ` (${person.name})` : ''}`
-      : 'Нагадування про важливі дати працюють коректно.';
+      : translate(language, 'reminders.testNotifBody');
 
-    // Stage 5 desktop hook: prefer Electron native bridge when present
     const electronBridge = getElectronNotificationBridge();
     if (electronBridge?.sendReminder) {
       await electronBridge.sendReminder({ title, body });
       return {
         ok: true,
-        message: 'Системне сповіщення надіслано',
+        message: translate(language, 'reminders.testNotifSentDesktop'),
         type: 'success' as const,
       };
     }
@@ -81,7 +78,7 @@ export function useReminders(
       setNotificationPermission('unsupported');
       return {
         ok: false,
-        message: 'Сповіщення браузера недоступні в цьому середовищі',
+        message: translate(language, 'reminders.testNotifUnsupported'),
         type: 'info' as const,
       };
     }
@@ -101,13 +98,13 @@ export function useReminders(
         new Notification(title, { body });
         return {
           ok: true,
-          message: 'Тестове сповіщення надіслано',
+          message: translate(language, 'reminders.testNotifSentBrowser'),
           type: 'success' as const,
         };
       } catch {
         return {
           ok: false,
-          message: 'Браузер заблокував показ сповіщення у поточному вікні',
+          message: translate(language, 'reminders.testNotifBlockedWindow'),
           type: 'info' as const,
         };
       }
@@ -118,11 +115,11 @@ export function useReminders(
       ok: false,
       message:
         permission === 'denied'
-          ? 'Дозвіл на сповіщення відхилено у налаштуваннях браузера'
-          : 'Дозвіл на сповіщення не надано',
+          ? translate(language, 'reminders.testNotifDenied')
+          : translate(language, 'reminders.testNotifNotGranted'),
       type: 'info' as const,
     };
-  }, [upcomingReminders, person]);
+  }, [upcomingReminders, person, language]);
 
   return {
     upcomingReminders,
