@@ -2,6 +2,7 @@ import {
   ChevronDown,
   ChevronRight,
   CornerDownRight,
+  Eraser,
   Folder,
   Layers,
   Pencil,
@@ -22,6 +23,7 @@ interface CategoryBarProps {
   onAddCategory: (parentId?: string | null) => void;
   onEditCategory: (category: Category) => void;
   onTogglePinCategory: (categoryId: string) => void;
+  onRequestClearCategory: (category: Category) => void;
   onRequestDeleteCategory: (category: Category) => void;
 }
 
@@ -34,6 +36,7 @@ export function CategoryBar({
   onAddCategory,
   onEditCategory,
   onTogglePinCategory,
+  onRequestClearCategory,
   onRequestDeleteCategory,
 }: CategoryBarProps) {
   const { t } = useI18n();
@@ -188,6 +191,17 @@ export function CategoryBar({
               className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-ks-surface-3 hover:text-ks-text"
             >
               <Pencil className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onRequestClearCategory(selectedCategory)}
+              title={t('categoryBar.clearCategoryTitle', { name: selectedCategory.name })}
+              aria-label={t('categoryBar.clearCategoryAria', {
+                name: selectedCategory.name,
+              })}
+              className="flex h-7 w-7 items-center justify-center rounded-[4px] text-ks-muted transition-colors duration-[170ms] hover:bg-amber-500/15 hover:text-amber-500 dark:hover:text-amber-400"
+            >
+              <Eraser className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"

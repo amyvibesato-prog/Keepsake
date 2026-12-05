@@ -3,6 +3,7 @@ import {
   BookmarkPlus,
   Check,
   Download,
+  Eraser,
   Globe,
   HardDrive,
   Keyboard,
@@ -21,7 +22,7 @@ import type { BrowserNotificationPermissionState } from '../hooks/useReminders';
 import type { AppLanguage, TranslationKey } from '../i18n/types';
 import { useI18n } from '../i18n/useI18n';
 import type { StorageAdapter } from '../storage/StorageAdapter';
-import type { AppSettings, ThemeMode, ViewMode } from '../types/models';
+import type { AppSettings, Person, ThemeMode, ViewMode } from '../types/models';
 import type { UpdaterState } from '../types/updater';
 import {
   BUILTIN_ACCENT_PRESETS,
@@ -46,6 +47,8 @@ interface SettingsModalProps {
   onCheckForUpdates: () => Promise<void> | void;
   onDownloadUpdate: () => Promise<void> | void;
   onInstallUpdate: () => Promise<void> | void;
+  activePerson?: Person | null;
+  onRequestClearPersonData?: (person: Person) => void;
   onRequestResetDemo: () => void;
   onClose: () => void;
 }
@@ -71,6 +74,8 @@ export function SettingsModal({
   onCheckForUpdates,
   onDownloadUpdate,
   onInstallUpdate,
+  activePerson,
+  onRequestClearPersonData,
   onRequestResetDemo,
   onClose,
 }: SettingsModalProps) {
@@ -846,22 +851,39 @@ export function SettingsModal({
                 </div>
               </section>
 
-              {/* Demo data reset */}
+              {/* Demo data reset & clear profile */}
               <section className="space-y-2.5 border-t border-ks-border pt-4">
                 <h3 className="text-[12px] font-medium text-ks-muted">
                   {t('settings.localDataHeading')}
                 </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onRequestResetDemo();
-                  }}
-                  className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-500 dark:hover:text-red-400"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{t('settings.resetDemoButton')}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activePerson && onRequestClearPersonData && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onRequestClearPersonData(activePerson);
+                      }}
+                      className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-500 dark:hover:text-red-400"
+                    >
+                      <Eraser className="h-3.5 w-3.5" />
+                      <span>
+                        {t('settings.clearPersonDataButton', { name: activePerson.name })}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onRequestResetDemo();
+                    }}
+                    className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-500 dark:hover:text-red-400"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{t('settings.resetDemoButton')}</span>
+                  </button>
+                </div>
               </section>
             </>
           )}

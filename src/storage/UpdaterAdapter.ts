@@ -5,7 +5,7 @@ import type {
   UpdaterState,
 } from '../types/updater';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 function createInitialState(isWebFallback: boolean): UpdaterState {
   return {

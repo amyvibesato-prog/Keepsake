@@ -1,4 +1,4 @@
-import { Cake, Pencil, X } from 'lucide-react';
+import { Cake, Eraser, Pencil, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../i18n/useI18n';
@@ -11,6 +11,7 @@ interface PersonBioModalProps {
   person: Person | null;
   onClose: () => void;
   onEdit: (person: Person) => void;
+  onRequestClearData?: (person: Person) => void;
 }
 
 export function PersonBioModal({
@@ -18,6 +19,7 @@ export function PersonBioModal({
   person,
   onClose,
   onEdit,
+  onRequestClearData,
 }: PersonBioModalProps) {
   const { language, t } = useI18n();
 
@@ -123,25 +125,42 @@ export function PersonBioModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 rounded-b-[8px] border-t border-ks-border bg-ks-chrome px-5 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
-          >
-            {t('common.close')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onEdit(person);
-            }}
-            className="flex h-8 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            <span>{t('personBioModal.editProfile')}</span>
-          </button>
+        <div className="flex items-center justify-between gap-2 rounded-b-[8px] border-t border-ks-border bg-ks-chrome px-5 py-3">
+          <div>
+            {onRequestClearData && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onRequestClearData(person);
+                }}
+                className="flex h-8 items-center gap-1.5 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3 text-[12px] font-medium text-ks-muted transition-colors duration-[170ms] hover:border-red-500/40 hover:text-red-500 dark:hover:text-red-400"
+              >
+                <Eraser className="h-3.5 w-3.5" />
+                <span>{t('personBioModal.clearDataButton')}</span>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-8 rounded-[6px] border border-ks-border bg-ks-surface-2 px-3.5 text-[13px] font-medium text-ks-text transition-colors duration-[170ms] hover:border-ks-border-strong hover:bg-ks-surface-3"
+            >
+              {t('common.close')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit(person);
+              }}
+              className="flex h-8 items-center gap-1.5 rounded-[6px] bg-ks-accent px-3.5 text-[13px] font-semibold text-ks-accent-text transition-colors duration-[170ms] hover:bg-ks-accent-hover"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>{t('personBioModal.editProfile')}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>,

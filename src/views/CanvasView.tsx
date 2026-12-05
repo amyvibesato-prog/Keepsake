@@ -47,6 +47,7 @@ interface CanvasViewProps {
   onAddCategory: (parentId?: string | null) => void;
   onEditCategory: (category: Category) => void;
   onTogglePinCategory: (categoryId: string) => void;
+  onRequestClearCategory: (category: Category) => void;
   onRequestDeleteCategory: (category: Category) => void;
   onAddItem: () => void;
   onOpenItem: (item: Item) => void;
@@ -100,6 +101,7 @@ export function CanvasView({
   onAddCategory,
   onEditCategory,
   onTogglePinCategory,
+  onRequestClearCategory,
   onRequestDeleteCategory,
   onAddItem,
   onOpenItem,
@@ -316,6 +318,7 @@ export function CanvasView({
           onAddCategory={onAddCategory}
           onEditCategory={onEditCategory}
           onTogglePinCategory={onTogglePinCategory}
+          onRequestClearCategory={onRequestClearCategory}
           onRequestDeleteCategory={onRequestDeleteCategory}
         />
 

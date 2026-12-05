@@ -37,7 +37,9 @@ import { TopsView } from './views/TopsView';
 
 type PendingConfirm =
   | { type: 'delete-person'; person: Person }
+  | { type: 'clear-person-data'; person: Person }
   | { type: 'delete-category'; category: Category }
+  | { type: 'clear-category'; category: Category }
   | { type: 'delete-tag'; tag: Tag }
   | { type: 'delete-item'; item: Item }
   | { type: 'delete-top-row'; row: TopTierRow }
@@ -270,6 +272,16 @@ function AppWorkspace({ store }: { store: ReturnType<typeof useKeepsakeStore> })
 
     if (action.type === 'delete-person') {
       await store.deletePerson(action.person.id);
+    } else if (action.type === 'clear-person-data') {
+      await store.clearPersonData(action.person.id);
+      setSelectedCategoryId(null);
+      setExpandedParentId(null);
+      setSearchQuery('');
+      setSelectedCalendarDate(null);
+      setActiveDateDetail(null);
+      resetSecondaryFilters();
+    } else if (action.type === 'clear-category') {
+      await store.clearCategory(action.category.id);
     } else if (action.type === 'delete-category') {
       if (
         selectedCategoryId === action.category.id ||
@@ -315,6 +327,24 @@ function AppWorkspace({ store }: { store: ReturnType<typeof useKeepsakeStore> })
           description: t('confirm.deletePersonDesc'),
           confirmLabel: t('confirm.deletePersonConfirm'),
         };
+      case 'clear-person-data':
+        return {
+          title: t('confirm.clearPersonDataTitle', { name: pendingConfirm.person.name }),
+          description: t('confirm.clearPersonDataDesc'),
+          confirmLabel: t('confirm.clearPersonDataConfirm'),
+        };
+      case 'clear-category': {
+        const hasSubs = store.activeCategories.some(
+          (c) => c.parentId === pendingConfirm.category.id
+        );
+        return {
+          title: t('confirm.clearCategoryTitle', { name: pendingConfirm.category.name }),
+          description: hasSubs
+            ? t('confirm.clearCategoryWithSubsDesc')
+            : t('confirm.clearCategoryDesc'),
+          confirmLabel: t('confirm.clearCategoryConfirm'),
+        };
+      }
       case 'delete-category': {
         const hasSubs = store.activeCategories.some(
           (c) => c.parentId === pendingConfirm.category.id
@@ -536,6 +566,9 @@ function AppWorkspace({ store }: { store: ReturnType<typeof useKeepsakeStore> })
                   })
                 }
                 onTogglePinCategory={store.toggleCategoryPin}
+                onRequestClearCategory={(category) =>
+                  setPendingConfirm({ type: 'clear-category', category })
+                }
                 onRequestDeleteCategory={(category) =>
                   setPendingConfirm({ type: 'delete-category', category })
                 }
@@ -715,6 +748,9 @@ function AppWorkspace({ store }: { store: ReturnType<typeof useKeepsakeStore> })
         person={store.activePerson}
         onClose={() => setBioModalOpen(false)}
         onEdit={(person) => setPersonModalState({ open: true, person })}
+        onRequestClearData={(person) =>
+          setPendingConfirm({ type: 'clear-person-data', person })
+        }
       />
 
       <CategoryModal
@@ -817,6 +853,10 @@ function AppWorkspace({ store }: { store: ReturnType<typeof useKeepsakeStore> })
         onInstallUpdate={async () => {
           await updater.installUpdate();
         }}
+        activePerson={store.activePerson}
+        onRequestClearPersonData={(person) =>
+          setPendingConfirm({ type: 'clear-person-data', person })
+        }
         onRequestResetDemo={() => setPendingConfirm({ type: 'reset-demo' })}
         onClose={() => setSettingsOpen(false)}
       />

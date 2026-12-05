@@ -98,6 +98,8 @@ export const en: TranslationSchema = {
     pinCategoryAria: 'Pin category',
     editCategoryTitle: 'Edit "{name}"',
     editCategoryAria: 'Edit {name}',
+    clearCategoryTitle: 'Clear category "{name}"',
+    clearCategoryAria: 'Clear category {name}',
     deleteCategoryTitle: 'Delete "{name}"',
     deleteCategoryAria: 'Delete {name}',
     allSubcategories: 'All',
@@ -360,6 +362,7 @@ export const en: TranslationSchema = {
     shortcutToggleSidebar: 'Collapse or expand sidebar',
     shortcutCloseModal: 'Close active dialog',
     localDataHeading: 'Local data',
+    clearPersonDataButton: 'Clear data for "{name}"',
     resetDemoButton: 'Reset to demo data',
   },
   accentPresets: {
@@ -468,6 +471,7 @@ export const en: TranslationSchema = {
     noteHeading: 'Note',
     quickFactsHeading: 'Quick facts',
     quickFactsEmpty: 'No sizes, allergies, or preferences added yet.',
+    clearDataButton: 'Clear database',
     editProfile: 'Edit profile',
   },
   topRowModal: {
@@ -491,6 +495,16 @@ export const en: TranslationSchema = {
     deleteCategoryDesc:
       'This category will be deleted. Its items will remain under "All" as uncategorized.',
     deleteCategoryConfirm: 'Delete category',
+    clearCategoryTitle: 'Clear category "{name}"?',
+    clearCategoryWithSubsDesc:
+      'All items in this category and its subcategories will be permanently deleted. The categories themselves will stay.',
+    clearCategoryDesc:
+      'All items in this category will be permanently deleted. The category itself will stay.',
+    clearCategoryConfirm: 'Clear category',
+    clearPersonDataTitle: 'Clear all data for "{name}"?',
+    clearPersonDataDesc:
+      'All categories, subcategories, tags, tier boards, calendar events, and items for this person will be permanently deleted. The profile itself will stay.',
+    clearPersonDataConfirm: 'Clear database',
     deleteTagTitle: 'Delete tag "{name}"?',
     deleteTagDesc:
       'This tag will be removed from all items for this person. The items themselves will stay intact.',
@@ -508,7 +522,7 @@ export const en: TranslationSchema = {
     deleteEventConfirm: 'Delete event',
     resetDemoTitle: 'Reset local data to demo?',
     resetDemoDesc:
-      'All current profiles, categories, tags, tiers, calendar events, and items will be cleared, and the demo profile "Вікторія" will be restored.',
+      'All current profiles, categories, tags, tiers, calendar events, and items will be cleared, and the default demo profile will be restored.',
     resetDemoConfirm: 'Reset data',
   },
   toasts: {
@@ -521,6 +535,9 @@ export const en: TranslationSchema = {
     categoryPinned: '"{name}" pinned to sidebar',
     categoryUnpinned: '"{name}" unpinned',
     categoryDeleted: 'Category "{name}" deleted',
+    categoryCleared: 'Category "{name}" cleared',
+    categoryAlreadyEmpty: 'Category "{name}" is already empty',
+    personDataCleared: 'All data for "{name}" cleared',
     tagExists: 'Tag "{name}" already exists',
     tagUpdated: 'Tag "{name}" updated',
     tagCreated: 'Tag "{name}" created',

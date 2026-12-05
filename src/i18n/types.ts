@@ -97,6 +97,8 @@ export interface TranslationSchema {
     pinCategoryAria: string;
     editCategoryTitle: string;
     editCategoryAria: string;
+    clearCategoryTitle: string;
+    clearCategoryAria: string;
     deleteCategoryTitle: string;
     deleteCategoryAria: string;
     allSubcategories: string;
@@ -343,6 +345,7 @@ export interface TranslationSchema {
     shortcutToggleSidebar: string;
     shortcutCloseModal: string;
     localDataHeading: string;
+    clearPersonDataButton: string;
     resetDemoButton: string;
   };
   accentPresets: {
@@ -449,6 +452,7 @@ export interface TranslationSchema {
     noteHeading: string;
     quickFactsHeading: string;
     quickFactsEmpty: string;
+    clearDataButton: string;
     editProfile: string;
   };
   topRowModal: {
@@ -469,6 +473,13 @@ export interface TranslationSchema {
     deleteCategoryWithSubsDesc: string;
     deleteCategoryDesc: string;
     deleteCategoryConfirm: string;
+    clearCategoryTitle: string;
+    clearCategoryWithSubsDesc: string;
+    clearCategoryDesc: string;
+    clearCategoryConfirm: string;
+    clearPersonDataTitle: string;
+    clearPersonDataDesc: string;
+    clearPersonDataConfirm: string;
     deleteTagTitle: string;
     deleteTagDesc: string;
     deleteTagConfirm: string;
@@ -495,6 +506,9 @@ export interface TranslationSchema {
     categoryPinned: string;
     categoryUnpinned: string;
     categoryDeleted: string;
+    categoryCleared: string;
+    categoryAlreadyEmpty: string;
+    personDataCleared: string;
     tagExists: string;
     tagUpdated: string;
     tagCreated: string;

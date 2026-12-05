@@ -3,7 +3,7 @@
   "productName": "Keepsake",
   "description": "Офлайн-картотека для записів про близьких людей, подарунків, топи бажань і календар подій.",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Krilovskiy",
   "type": "module",
   "main": "dist-electron/main.cjs",

@@ -131,7 +131,7 @@ export function createSeedData(): SeedPayload {
   const now = Date.now();
   const day = 86_400_000;
 
-  const victoriaId = 'person_viktoria_seed';
+  const demoPersonId = 'person_demo_seed';
 
   const catGiftsId = 'cat_gifts_seed';
   const catGiftsIdeasId = 'cat_gifts_ideas_seed';
@@ -149,8 +149,8 @@ export function createSeedData(): SeedPayload {
 
   const people: Person[] = [
     {
-      id: victoriaId,
-      name: 'Вікторія',
+      id: demoPersonId,
+      name: 'Олена',
       birthday: '1997-05-14',
       avatarColor: '#84CC16',
       bioNote:
@@ -170,7 +170,7 @@ export function createSeedData(): SeedPayload {
   const categories: Category[] = [
     {
       id: catGiftsId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Подарунки',
       parentId: null,
       template: 'standard',
@@ -181,7 +181,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: catGiftsIdeasId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Ідеї',
       parentId: catGiftsId,
       template: 'standard',
@@ -192,7 +192,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: catGiftsGiftedId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Вже подаровано',
       parentId: catGiftsId,
       template: 'standard',
@@ -203,7 +203,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: catFoodCoffeeId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Їжа та кава',
       parentId: null,
       template: 'standard',
@@ -214,7 +214,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: catBooksMoviesId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Фільми й книги',
       parentId: null,
       template: 'tops',
@@ -225,7 +225,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: catHobbiesId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Хобі',
       parentId: null,
       template: 'standard',
@@ -236,7 +236,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: catStyleId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Стиль',
       parentId: null,
       template: 'standard',
@@ -250,35 +250,35 @@ export function createSeedData(): SeedPayload {
   const tags: Tag[] = [
     {
       id: tagBirthdayId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'На ДН',
       color: '#84CC16',
       createdAt: now - 10 * day,
     },
     {
       id: tagHandmadeId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Ручна робота',
       color: '#F59E0B',
       createdAt: now - 9 * day,
     },
     {
       id: tagDailyJoyId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Дрібниця без приводу',
       color: '#38BDF8',
       createdAt: now - 8 * day,
     },
     {
       id: tagCozyId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Затишок',
       color: '#14B8A6',
       createdAt: now - 7 * day,
     },
     {
       id: tagNoGiftId,
-      personId: victoriaId,
+      personId: demoPersonId,
       name: 'Не дарувати',
       color: '#F43F5E',
       createdAt: now - 6 * day,
@@ -288,7 +288,7 @@ export function createSeedData(): SeedPayload {
   const items: Item[] = [
     {
       id: 'item_ceramic_mug_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catGiftsIdeasId,
       title: 'Керамічна чашка з матовою глазур’ю',
       note: 'Сподобалася в локальній майстерні — тепла пісочна фактура, зручна широка ручка, об’єм близько 280 мл.',
@@ -326,7 +326,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'item_silk_scarf_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catGiftsGiftedId,
       title: 'Шовкова хустка оливкового відтінку',
       note: 'Подарували минулої весни — ідеально пасує до бежевого тренча і часто бере із собою у поїздки.',
@@ -352,7 +352,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'item_drip_coffee_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catFoodCoffeeId,
       title: 'Дріп-кава Ефіопія Гуджі (світла обсмажка)',
       note: 'Улюблений профіль — квіткові та цитрусові ноти без гіркоти. Зручно брати в дорогу або в офіс.',
@@ -378,7 +378,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'item_book_misto_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catBooksMoviesId,
       title: '«Місто» Валер’яна Підмогильного (колекційне видання)',
       note: 'Хотіла перечитати у твердій палітурці з графічними ілюстраціями Києва 20-х років.',
@@ -404,7 +404,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'item_watercolor_set_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catHobbiesId,
       title: 'Дорожній набір акварелі в металевому пеналі',
       note: 'Компактний сет на 12 базових кольорів для швидких акварельних скетчів у парку на вихідних.',
@@ -430,7 +430,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'item_taboo_perfume_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catStyleId,
       title: 'Парфуми з важким солодким ванільним шлейфом',
       note: 'Згадувала, що від інтенсивних гурманських та ванільних ароматів швидко болить голова — надає перевагу легким деревним і цитрусовим нотам.',
@@ -458,7 +458,7 @@ export function createSeedData(): SeedPayload {
   const topRows: TopTierRow[] = [
     {
       id: 'top_row_hot_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: null,
       title: 'Горить зараз',
       color: '#F97316',
@@ -469,7 +469,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'top_row_want_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: null,
       title: 'Дуже хочеться',
       color: '#84CC16',
@@ -480,7 +480,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'top_row_later_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: null,
       title: 'На потім',
       color: '#38BDF8',
@@ -491,7 +491,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'top_row_books_fav_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catBooksMoviesId,
       title: 'Улюблені',
       color: '#84CC16',
@@ -502,7 +502,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'top_row_books_next_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       categoryId: catBooksMoviesId,
       title: 'У планах переглянути / прочитати',
       color: '#A855F7',
@@ -516,7 +516,7 @@ export function createSeedData(): SeedPayload {
   const calendarEvents: CalendarEvent[] = [
     {
       id: 'cal_podil_coffee_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       date: offsetIsoDate(2),
       title: 'Ранкова кава та книгарня на Подолі',
       description:
@@ -540,7 +540,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'cal_ceramic_fair_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       date: offsetIsoDate(5),
       title: 'Маркет локальної кераміки',
       description:
@@ -564,7 +564,7 @@ export function createSeedData(): SeedPayload {
     },
     {
       id: 'cal_anniversary_seed',
-      personId: victoriaId,
+      personId: demoPersonId,
       date: '2024-09-18',
       title: 'Річниця знайомства',
       description:

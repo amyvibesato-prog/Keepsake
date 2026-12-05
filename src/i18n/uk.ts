@@ -98,6 +98,8 @@ export const uk: TranslationSchema = {
     pinCategoryAria: 'Закріпити категорію',
     editCategoryTitle: 'Редагувати «{name}»',
     editCategoryAria: 'Редагувати {name}',
+    clearCategoryTitle: 'Очистити категорію «{name}»',
+    clearCategoryAria: 'Очистити категорію {name}',
     deleteCategoryTitle: 'Видалити «{name}»',
     deleteCategoryAria: 'Видалити {name}',
     allSubcategories: 'Усі',
@@ -362,6 +364,7 @@ export const uk: TranslationSchema = {
     shortcutToggleSidebar: 'Згорнути або розгорнути бічну панель',
     shortcutCloseModal: 'Закрити активне вікно',
     localDataHeading: 'Локальні дані',
+    clearPersonDataButton: 'Очистити базу профілю «{name}»',
     resetDemoButton: 'Скинути до демо-даних',
   },
   accentPresets: {
@@ -470,6 +473,7 @@ export const uk: TranslationSchema = {
     noteHeading: 'Нотатка',
     quickFactsHeading: 'Швидкі факти',
     quickFactsEmpty: 'Ще не додано розмірів, алергій чи вподобань.',
+    clearDataButton: 'Очистити базу',
     editProfile: 'Редагувати профіль',
   },
   topRowModal: {
@@ -493,6 +497,16 @@ export const uk: TranslationSchema = {
     deleteCategoryDesc:
       'Категорію буде видалено. Записи з цієї категорії залишаться у розділі «Усе» без категорії.',
     deleteCategoryConfirm: 'Видалити категорію',
+    clearCategoryTitle: 'Очистити категорію «{name}»?',
+    clearCategoryWithSubsDesc:
+      'Усі записи в цій категорії та її підкатегоріях будуть остаточно видалені. Самі категорії залишаться.',
+    clearCategoryDesc:
+      'Усі записи в цій категорії будуть остаточно видалені. Сама категорія залишиться.',
+    clearCategoryConfirm: 'Очистити категорію',
+    clearPersonDataTitle: 'Очистити всю базу для «{name}»?',
+    clearPersonDataDesc:
+      'Усі категорії, підкатегорії, теги, топи, події календаря та записи цієї людини будуть остаточно видалені. Сам профіль залишиться.',
+    clearPersonDataConfirm: 'Очистити базу',
     deleteTagTitle: 'Видалити тег «{name}»?',
     deleteTagDesc:
       'Тег буде прибрано з усіх записів цієї людини. Самі записи залишаться недоторканими.',
@@ -510,7 +524,7 @@ export const uk: TranslationSchema = {
     deleteEventConfirm: 'Видалити подію',
     resetDemoTitle: 'Скинути локальні дані до демо-версії?',
     resetDemoDesc:
-      'Усі поточні профілі, категорії, теги, топи, події календаря та записи буде очищено, а демонстраційний профіль «Вікторія» — відновлено.',
+      'Усі поточні профілі, категорії, теги, топи, події календаря та записи буде очищено, а базовий демо-профіль — відновлено.',
     resetDemoConfirm: 'Скинути дані',
   },
   toasts: {
@@ -523,6 +537,9 @@ export const uk: TranslationSchema = {
     categoryPinned: '«{name}» закріплено на панелі',
     categoryUnpinned: '«{name}» відкріплено',
     categoryDeleted: 'Категорію «{name}» видалено',
+    categoryCleared: 'Категорію «{name}» очищено',
+    categoryAlreadyEmpty: 'Категорія «{name}» вже порожня',
+    personDataCleared: 'Базу даних для «{name}» повністю очищено',
     tagExists: 'Тег «{name}» вже існує',
     tagUpdated: 'Тег «{name}» оновлено',
     tagCreated: 'Тег «{name}» створено',

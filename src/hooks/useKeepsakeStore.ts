@@ -196,21 +196,21 @@ export function useKeepsakeStore() {
           }
           await adapter.saveSettings({ ...existingSettings, seeded: true });
         } else {
-          // Graceful Stage 1/2/3 -> Stage 4 upgrade for seeded Victoria profile
-          const hasSeedVictoria = existingPeople.some(
-            (p) => p.id === 'person_viktoria_seed'
+          // Graceful Stage 1/2/3 -> Stage 4 upgrade for seeded Demo profile
+          const hasSeedDemo = existingPeople.some(
+            (p) => p.id === 'person_demo_seed'
           );
-          if (hasSeedVictoria) {
+          if (hasSeedDemo) {
             const seed = createSeedData();
             if (existingTags.length === 0) {
               for (const tag of seed.tags) {
                 await adapter.saveTag(tag);
               }
             }
-            const hasVictoriaGlobalRows = existingTopRows.some(
-              (r) => r.personId === 'person_viktoria_seed' && r.categoryId === null
+            const hasDemoGlobalRows = existingTopRows.some(
+              (r) => r.personId === 'person_demo_seed' && r.categoryId === null
             );
-            if (!hasVictoriaGlobalRows) {
+            if (!hasDemoGlobalRows) {
               const validItemIds = new Set(existingItems.map((i) => i.id));
               const safeRows = seed.topRows.map((row) => ({
                 ...row,
@@ -218,10 +218,10 @@ export function useKeepsakeStore() {
               }));
               await adapter.saveTopRowsBulk(safeRows);
             }
-            const hasVictoriaCalendarEvents = existingCalendarEvents.some(
-              (e) => e.personId === 'person_viktoria_seed'
+            const hasDemoCalendarEvents = existingCalendarEvents.some(
+              (e) => e.personId === 'person_demo_seed'
             );
-            if (!hasVictoriaCalendarEvents) {
+            if (!hasDemoCalendarEvents) {
               const validItemIds = new Set(existingItems.map((i) => i.id));
               const validTagIds = new Set(
                 (existingTags.length > 0 ? existingTags : seed.tags).map((t) => t.id)
@@ -506,6 +506,86 @@ export function useKeepsakeStore() {
       }
     },
     [allCategories, pushToast]
+  );
+
+  const clearCategory = useCallback(
+    async (categoryId: string) => {
+      const adapter = adapterRef.current;
+      const target = allCategories.find((c) => c.id === categoryId);
+      if (!target) return;
+
+      const subIds =
+        target.parentId === null
+          ? allCategories.filter((c) => c.parentId === categoryId).map((c) => c.id)
+          : [];
+      const targetCatIds = new Set([categoryId, ...subIds]);
+      const itemsToDelete = allItems.filter((i) => targetCatIds.has(i.categoryId));
+
+      if (itemsToDelete.length === 0) {
+        pushToast(
+          translate(languageRef.current, 'toasts.categoryAlreadyEmpty', { name: target.name }),
+          'info'
+        );
+        return;
+      }
+
+      for (const item of itemsToDelete) {
+        await adapter.deleteItem(item.id);
+      }
+
+      await hydrateAll(adapter);
+      pushToast(
+        translate(languageRef.current, 'toasts.categoryCleared', { name: target.name }),
+        'info'
+      );
+    },
+    [allCategories, allItems, hydrateAll, pushToast]
+  );
+
+  const clearPersonData = useCallback(
+    async (personId: string) => {
+      const adapter = adapterRef.current;
+      const target = people.find((p) => p.id === personId);
+      if (!target) return;
+
+      const personItems = allItems.filter((i) => i.personId === personId);
+      const personTopRows = allTopRows.filter((r) => r.personId === personId);
+      const personEvents = allCalendarEvents.filter((e) => e.personId === personId);
+      const personTags = allTags.filter((t) => t.personId === personId);
+      const personCats = allCategories.filter((c) => c.personId === personId);
+
+      for (const item of personItems) {
+        await adapter.deleteItem(item.id);
+      }
+      for (const row of personTopRows) {
+        await adapter.deleteTopRow(row.id);
+      }
+      for (const ev of personEvents) {
+        await adapter.deleteCalendarEvent(ev.id);
+      }
+      for (const tag of personTags) {
+        await adapter.deleteTag(tag.id);
+      }
+      for (const cat of personCats) {
+        await adapter.deleteCategory(cat.id);
+      }
+
+      await hydrateAll(adapter);
+      pushToast(
+        translate(languageRef.current, 'toasts.personDataCleared', { name: target.name }),
+        'info'
+      );
+    },
+    [
+      people,
+      allItems,
+      allTopRows,
+      allCalendarEvents,
+      allTags,
+      allCategories,
+      hydrateAll,
+      pushToast,
+    ]
   );
 
   // Tag actions
@@ -1084,9 +1164,11 @@ export function useKeepsakeStore() {
     dismissToast,
     savePerson,
     deletePerson,
+    clearPersonData,
     saveCategory,
     toggleCategoryPin,
     deleteCategory,
+    clearCategory,
     saveTag,
     deleteTag,
     saveItem,
