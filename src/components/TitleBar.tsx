@@ -1,4 +1,5 @@
-import { Download, Loader2, RefreshCw } from 'lucide-react';
+import type React from 'react';
+import { Download, Loader2, Minus, RefreshCw, Square, X } from 'lucide-react';
 import { useI18n } from '../i18n/useI18n';
 import type { UpdaterState } from '../types/updater';
 
@@ -35,10 +36,18 @@ export function TitleBar({
     }
   };
 
+  const windowControls =
+    typeof window !== 'undefined' ? window.keepsakeDesktop?.windowControls : undefined;
+  const dragRegionStyle = { WebkitAppRegion: 'drag' } as React.CSSProperties;
+  const noDragStyle = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
+
   return (
-    <header className="flex h-8 shrink-0 select-none items-center justify-between gap-3 border-b border-ks-border bg-ks-chrome px-3">
+    <header
+      style={dragRegionStyle}
+      className="flex h-8 shrink-0 select-none items-center justify-between gap-3 border-b border-ks-border bg-ks-chrome px-3"
+    >
       {/* Left: Brand, Clickable Version Pill & Dynamic Update Control */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div style={noDragStyle} className="flex min-w-0 items-center gap-2">
         <span className="whitespace-nowrap font-mono text-[11px] font-medium tracking-tight text-ks-text">
           Keepsake
         </span>
@@ -123,12 +132,40 @@ export function TitleBar({
         )}
       </div>
 
-      {/* Right: Quiet active person context only (storage status lives strictly in SettingsModal) */}
-      <div className="flex min-w-0 items-center">
+      {/* Right: Quiet active person context + Desktop Window Controls */}
+      <div style={noDragStyle} className="flex min-w-0 items-center gap-2">
         {activePersonName && (
           <span className="max-w-[180px] truncate text-[11px] text-ks-subtle">
             {activePersonName}
           </span>
+        )}
+        {windowControls && (
+          <div className="flex items-center gap-0.5 pl-1">
+            <button
+              type="button"
+              onClick={windowControls.minimize}
+              aria-label="Згорнути"
+              className="flex h-6 w-6 items-center justify-center rounded-[4px] text-ks-muted transition-colors hover:bg-ks-surface-2 hover:text-ks-text"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={windowControls.maximize}
+              aria-label="Розгорнути"
+              className="flex h-6 w-6 items-center justify-center rounded-[4px] text-ks-muted transition-colors hover:bg-ks-surface-2 hover:text-ks-text"
+            >
+              <Square className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={windowControls.close}
+              aria-label="Закрити"
+              className="flex h-6 w-6 items-center justify-center rounded-[4px] text-ks-muted transition-colors hover:bg-rose-500/20 hover:text-rose-400"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         )}
       </div>
     </header>
